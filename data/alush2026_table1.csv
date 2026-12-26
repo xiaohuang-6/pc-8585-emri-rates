@@ -1,0 +1,9 @@
+M_MBH_Msun,prescription,m_CO_1p4_yrinv,m_CO_10_yrinv,m_CO_50_yrinv,source
+1e6,2D_Kepler,7.4e-9,7.2e-9,9.6e-10,arXiv:2610.18964v1 Table 1(a)
+1e6,2D_Geodesics,1.9e-8,1.3e-8,1.8e-9,arXiv:2610.18964v1 Table 1(a)
+1e6,3D_chi0.5,,1.9e-8,,arXiv:2610.18964v1 Table 1(a)
+1e6,3D_chi0.9,4.0e-8,2.8e-8,1.9e-9,arXiv:2610.18964v1 Table 1(a)
+1e6,3D_chi0.99,,3.1e-8,,arXiv:2610.18964v1 Table 1(a)
+1e4,2D_Kepler,4.2e-8,1.9e-8,1.0e-9,arXiv:2610.18964v1 Table 1(b)
+1e4,2D_Geodesics,8.1e-8,2.1e-8,1.0e-9,arXiv:2610.18964v1 Table 1(b)
+1e4,3D_chi0.9,1.0e-7,2.1e-8,1.0e-9,arXiv:2610.18964v1 Table 1(b)

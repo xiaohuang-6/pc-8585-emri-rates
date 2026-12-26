@@ -1,0 +1,31 @@
+{
+  "file_count": 24,
+  "files": {
+    "CITATION.cff": "d32fca221c5d17e6530cfed471b6d3f89d1ea7572523e5619295b3884173290c",
+    "LICENSE": "e373d03ac073b2e5eeadcf968c15bf57981310b44c51d74208b03422fb8c8c60",
+    "README.md": "4ac165cf398e46eb461029d56e1b19cfd46497987af166b7f81f064b8157a4be",
+    "data/README.md": "9c9175949e95bc044ed10d6ae671be1e2ee4cf386892b8f210bb6e243d6476e1",
+    "data/alush2026_table1.csv": "8059298edefe81892685370b24bed2fc5134904439b586fcb863afbd4d895776",
+    "data/babak2017_models.csv": "7cc8efd926e86def5afd2873caf3742276e04cca3697d54c4d64590360187d88",
+    "data/errata_ledger.csv": "d0ddb1f74313a20b07159fa4dd96f46244d4d7d654690d8552815322c24fdc43",
+    "data/fengtang2026_table1.csv": "a37e4793d25d302fcf47ed171f9601fdd7eb6b2ea81fe4c0bb9b68f4e4d262ac",
+    "data/panyang2021_table1.csv": "a0386b9b927f9758d58da3eb6778ee7409f3d61075f324f422b5f1aae8b27688",
+    "data/sersante2026_benchmark.csv": "6c365fbc0f817c8c1b3ffbafd4bdb6f54d1b4d4558aef1197677ea4eb8e37ea0",
+    "data/xue2026_table2.csv": "610e9b4ca905fbb9f621987986b560e7e4ad03750a0d01e0f5f0fbc736446bfe",
+    "log.md": "93e92e6e4ee656b61721ae7960d613fcb53ec9d3aff6e3a675c0e842847c75bd",
+    "proof.md": "dcd67baad13610e218c8bf833ef621bd783f3fd5981d78dd19315cd101ea9208",
+    "results/check_output.txt": "ee91e8af3ab1c9776df68e91a5abd36d094942b7afb45be8d133075a752614d6",
+    "results/rate_grid_M_z.csv": "c0edd53c510b2c4761e9bb4fda0d42c2e7b6e9e40e0c2f2cc892c328ec92cbc5",
+    "results/summary.json": "b368c8f9e1acc0141253cdfe631c52eb321336d7cf9086d15d7812e655f4f7c0",
+    "scripts/analytic_theorems.py": "61b80244385d9ed4626bc6efc43989e82cf201e7bf0772218d10cb304a0906c9",
+    "scripts/emri_rates_synthesis.py": "3110ab9c6b92aa8b8025490112d2ac075e1cc29de7d7b27fca5d1f4dc2881c93",
+    "scripts/make_manifest.py": "496ac30cb7d80e4b0e7391c5bff9c32ea92e5e3319b84c7257f66653b3294d53",
+    "scripts/tamper_tests.py": "f0af3b9f9e813039c3113d21324cf776e20c3471a5354b5c94c8a26a96aa0f95",
+    "scripts/verify_all.py": "ced58d7d5a90f8273e086964863e5251e9e7f03b5e1a76096e88a27f9b5a69cf",
+    "trace/events.jsonl": "f18df7cfe07595f785a604328b081bdffc319f0f3133fc5a4d884b007107d117",
+    "trace/manifest.json": "817e976ddd449b46ebaa846dfab35d6f71b65842991570c52938795aff7c001f",
+    "verify.sh": "7684deda55ebe5545e6f3af78db48f7249344c6f57638e929b9191866c8eb824"
+  },
+  "hash_algorithm": "sha256",
+  "problem": "PC-8585"
+}

@@ -1,0 +1,26 @@
+quantity,value,unit,notes,source
+M_MBH,4e6,Msun,Sgr A*-like non-spinning MBH,arXiv:2610.13294v1 Sec. 2
+sigma_bulge,88,km/s,Gultekin09 scaling at 4e6 Msun,arXiv:2610.13294v1 Eq. 2
+M_stars,8e7,Msun,20 M_MBH in 1 Msun stars,arXiv:2610.13294v1 Sec. 2
+M_BBH,8e5,Msun,0.2 M_MBH in 40000 20-Msun BBHs,arXiv:2610.13294v1 Sec. 2
+a_BBH,0.1,AU,initial circular BBH separation,arXiv:2610.13294v1 Sec. 2
+n_realizations,93,count,independent NSC realizations,arXiv:2610.13294v1 Sec. 2
+N_BBH_total,3720000,count,93 * 40000 initial BBHs,arXiv:2610.13294v1 Sec. 3.2
+N_BBH_rt,38550,count,BBHs crossing tidal radius r_t,arXiv:2610.13294v1 Sec. 3.2
+N_cap,24592,count,captured BHs after Hills separation,arXiv:2610.13294v1 Sec. 3.2
+N_EMRI_H,14517,count,Hills EMRIs across 93 realizations,arXiv:2610.13294v1 Sec. 3.2
+N_DP_H,480,count,Hills direct plunges across 93 realizations,arXiv:2610.13294v1 Sec. 3.2
+N_EMRI_H_per_gal_10Gyr,156,count,14517/93 rounded down (156.0968),arXiv:2610.13294v1 Eq. 675
+N_EMRI_C_per_gal_10Gyr,1344,count,80000 single 10-Msun BHs classical,arXiv:2610.13294v1 Sec. 3.2
+ratio_H_over_C,0.11607142857142858,ratio,156/1344 equal compact-object mass,arXiv:2610.13294v1 Eq. 687
+mean_e_H_LISA,0.0975,dimensionless,at P=1e4 s (f=2e-4 Hz); abstract rounds 0.097,arXiv:2610.13294v1 Sec. 3.1
+mean_e_C_LISA,0.478,dimensionless,Sec. 4 quotes 0.477944,arXiv:2610.13294v1 Sec. 3.1
+mean_e_H_plunge,0.0346,dimensionless,abstract rounds 0.034,arXiv:2610.13294v1 Sec. 3.1
+mean_e_C_plunge,0.2282,dimensionless,from Mancieri 2026 classical run,arXiv:2610.13294v1 Sec. 3.1
+frac_e_H_LISA_lt_0p01,0.0009,fraction,0.09 percent,arXiv:2610.13294v1 Sec. 3.1
+frac_e_H_plunge_lt_0p01,0.0283,fraction,2.83 percent,arXiv:2610.13294v1 Sec. 3.1
+mean_p_H_Rg,83.66,Rg,at start of FEW evolution (1.60e-5 pc),arXiv:2610.13294v1 Sec. 3.1
+mean_p_C_Rg,25.54,Rg,at start of FEW evolution (4.89e-6 pc),arXiv:2610.13294v1 Sec. 3.1
+frac_q_lt_1,0.833,fraction,83.3 percent in empty loss cone,arXiv:2610.13294v1 Sec. 2.1.1
+median_q,0.13,dimensionless,median BBH diffusivity parameter,arXiv:2610.13294v1 Sec. 2.1.1
+median_beta,1.22,dimensionless,median diving factor r_t/r_p,arXiv:2610.13294v1 Sec. 2.1.1

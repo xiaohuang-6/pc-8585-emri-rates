@@ -1,0 +1,20 @@
+cff-version: 1.2.0
+message: "If you use this analysis or verification suite, please cite it as below."
+title: "PC-8585: Intrinsic Rates of Extreme Mass-Ratio Inspirals by Formation Channel — Analytic Identities, Errata Audit, and Multi-Channel Synthesis"
+type: software
+authors:
+  - family-names: Huang
+    given-names: Xiao
+    affiliation: Duke University
+    orcid: "https://orcid.org/0000-0002-8680-7029"
+license:
+  - Apache-2.0
+  - CC-BY-4.0
+keywords:
+  - extreme mass-ratio inspirals
+  - EMRI
+  - LISA
+  - loss-cone dynamics
+  - Hills mechanism
+  - AGN disk migration
+  - Fokker-Planck

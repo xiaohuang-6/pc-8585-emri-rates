@@ -1,0 +1,29 @@
+PC-8585 VERIFICATION REPORT (deterministic single-core CPU)
+================================================================
+PASS T1 Dehnen potential & gamma->2 limit (SymPy residual = 0)
+PASS T2 Eddington Kepler-cusp inversion (80-dps residual < 1e-70)
+PASS T3 Fokker-Planck flux, CK normalization, Broggi Bessel integral (80-dps)
+PASS T4 Peters (1964) ODE invariant & 12*sqrt(2)/85 high-e timescale
+PASS T5 Schwarzschild geodesic L_lc(E) & unstable pericenter (80-dps)
+PASS T6 Critical radius & Kerr W-factor exponents (Babak17 -0.83 => gamma=2.1007)
+PASS T7 Kerr 3D->2D diffusion reduction & t_iota = 2 t_rlx
+PASS T8 Multi-channel degeneracy, RR barrier, and Jensen inequality identities
+PASS T9-T11 Cusp-regrowth exponent, Hills scales, & 2-simplex Fisher identity
+PASS Errata ledger E1-E15 verified verbatim & quantitatively
+PASS Xue26 Table II reconciliation: linear xi2=[0.0147, 0.1980] vs log10=[0.0090, 0.0931] Gpc^-3 yr^-1 (Jensen confirmed)
+PASS Babak17 M1-M12 scaling check: median calc/lit dlog10M=0.496, dlnM=1.141 (E15 ln(10) factor confirmed)
+PASS Hills Broggi-beta MC: median(beta|q=0.13)=1.2661 (exact 1.2689; pop-avg lit 1.22), fiducial H1=36.70, H2=6.81, H3=4.43 yr^-1
+PASS Multi-channel synthesis & Fisher PSD: cons=4.25, fid=1348.24, opt_on=9818.64 yr^-1; sigma(f_wet)*sqrt(N)=0.2325 (w/ cos i) vs 0.2437 (w/o)
+PASS LHS global sensitivity (N=2000): total z<=4 [p05,p50,p95]=[106.38, 949.26, 6591.56] yr^-1
+----------------------------------------------------------------
+COSMOLOGY: DH=4.453245 Gpc, V_eff(z<=4)=547.3017 Gpc^3, V_eff(z<=4.5)=591.4286 Gpc^3
+SCENARIO TOTALS (z <= 4, intrinsic, yr^-1):
+  conservative               | z=0[1e4-1e7]:  0.0085 (rel=0.0062, H=0.0000, AGN=0.0023) Gpc^-3yr^-1 | z<=4[1e4-1e7]:     4.25 (rel=2.97, H=0.02, AGN=1.26) yr^-1 | z<=4[1e5-1e7]:     2.78 yr^-1
+  fiducial                   | z=0[1e4-1e7]:  2.6221 (rel=2.4676, H=0.0141, AGN=0.1404) Gpc^-3yr^-1 | z<=4[1e4-1e7]:  1348.24 (rel=1264.58, H=6.81, AGN=76.86) yr^-1 | z<=4[1e5-1e7]:   489.90 yr^-1
+  fiducial_log10_interp_cmp  | z=0[1e4-1e7]:  2.6001 (rel=2.4676, H=0.0141, AGN=0.1184) Gpc^-3yr^-1 | z<=4[1e4-1e7]:  1336.19 (rel=1264.58, H=6.81, AGN=64.80) yr^-1 | z<=4[1e5-1e7]:   483.70 yr^-1
+  optimistic_recoil_on       | z=0[1e4-1e7]: 17.9409 (rel=14.5163, H=0.5387, AGN=2.8860) Gpc^-3yr^-1 | z<=4[1e4-1e7]:  9818.64 (rel=7944.41, H=294.80, AGN=1579.43) yr^-1 | z<=4[1e5-1e7]:  6850.86 yr^-1
+  optimistic_recoil_off      | z=0[1e4-1e7]:  4.1813 (rel=2.4676, H=0.0141, AGN=1.6996) Gpc^-3yr^-1 | z<=4[1e4-1e7]:  2201.52 (rel=1264.58, H=6.81, AGN=930.14) yr^-1 | z<=4[1e5-1e7]:   970.76 yr^-1
+----------------------------------------------------------------
+SUMMARY_JSON_SHA256=b368c8f9e1acc0141253cdfe631c52eb321336d7cf9086d15d7812e655f4f7c0
+RATE_GRID_CSV_SHA256=c0edd53c510b2c4761e9bb4fda0d42c2e7b6e9e40e0c2f2cc892c328ec92cbc5
+ALL_CHECKS=PASS

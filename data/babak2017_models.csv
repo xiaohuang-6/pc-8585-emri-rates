@@ -1,0 +1,13 @@
+model,mass_function,spin_model,cusp_erosion,m_sigma,N_p,m_CO_Msun,total_rate_yrinv_z45,det_AKK_yrinv,det_AKS_yrinv,source
+M1,Barausse12,a98,yes,Gultekin09,10,10,1600,294,189,arXiv:1703.09722v2 Table I
+M2,Barausse12,a98,yes,KormendyHo13,10,10,1400,220,146,arXiv:1703.09722v2 Table I
+M3,Barausse12,a98,yes,GrahamScott13,10,10,2770,809,440,arXiv:1703.09722v2 Table I
+M4,Barausse12,a98,yes,Gultekin09,10,30,520,260,221,arXiv:1703.09722v2 Table I
+M5,Gair10,a98,no,Gultekin09,10,10,140,47,15,arXiv:1703.09722v2 Table I
+M6,Barausse12,a98,no,Gultekin09,10,10,2080,479,261,arXiv:1703.09722v2 Table I
+M7,Barausse12,a98,yes,Gultekin09,0,10,15800,2712,1765,arXiv:1703.09722v2 Table I
+M8,Barausse12,a98,yes,Gultekin09,100,10,180,35,24,arXiv:1703.09722v2 Table I
+M9,Barausse12,aflat,yes,Gultekin09,10,10,1530,217,177,arXiv:1703.09722v2 Table I
+M10,Barausse12,a0,yes,Gultekin09,10,10,1520,188,188,arXiv:1703.09722v2 Table I
+M11,Gair10,a0,no,Gultekin09,100,10,13,1,1,arXiv:1703.09722v2 Table I
+M12,Barausse12,a98,no,Gultekin09,0,10,20000,4219,2279,arXiv:1703.09722v2 Table I
