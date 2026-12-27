@@ -86,42 +86,69 @@ def cosmology_table(z_grid: np.ndarray) -> dict[str, Any]:
 # ---------------------------------------------------------------------------
 # 2. Mass functions (dn / d log10 M in Gpc^-3) and M-sigma relations
 # ---------------------------------------------------------------------------
+# Convention (resolved per E15 & Gair et al. 2010 arXiv:1004.1921):
+#   Babak et al. (2017) Eqs. (5)-(6) [0.005, 0.002 Mpc^-3] are read as dn / d ln M,
+#   so converting to dn / d log10 M multiplies by ln(10) = 2.302585093:
+#     Barausse12 (per dex) = 0.005 * ln(10) * (M/3e6)^(-0.3) = 0.011513 * (M/3e6)^(-0.3) Mpc^-3
+#     Gair10     (per dex) = 0.002 * ln(10) * (M/3e6)^(+0.3) = 0.004605 * (M/3e6)^(+0.3) Mpc^-3
+#   Xue et al. (2026) Eqs. (Phi_1)-(Phi_4) are explicitly dn_AGN / d log10 M (Phi_2 has explicit ln 10),
+#   with Phi_3 = 1e-4 and Phi_4 = 2e-5 taken verbatim from Pan, Lyu & Yang (2021, arXiv:2104.01208) Eq. (eq:fbullet)
+#   times f_AGN = 0.01. Our consistent synthesis uses Phi3_corr = 0.01 * Barausse12_per_dex = 1.1513e-4
+#   and Phi4_corr = 0.01 * Gair10_per_dex = 4.6052e-5 Mpc^-3 per dex.
+LN10 = math.log(10.0)
+
+
 def mbh_mf_barausse12_Gpc3(logM: np.ndarray) -> np.ndarray:
-    """Babak et al. (2017) Eq. (mfapprox), total MBHs, redshift-independent."""
+    """Babak et al. (2017) Eq. (5) (mfapprox) read as dn/d ln M, converted to dn/d log10 M."""
+    return LN10 * 0.005 * (10.0 ** (logM - math.log10(3e6))) ** (-0.3) * 1e9
+
+
+def mbh_mf_barausse12_per_dex_literal(logM: np.ndarray) -> np.ndarray:
+    """Alternative literal reading of Babak17 Eq. (5) as dn/d log10 M (comparison only)."""
     return 0.005 * (10.0 ** (logM - math.log10(3e6))) ** (-0.3) * 1e9
 
 
 def mbh_mf_gair10_Gpc3(logM: np.ndarray) -> np.ndarray:
-    """Babak et al. (2017) Eq. (mfpess), total MBHs, redshift-independent."""
-    return 0.002 * (10.0 ** (logM - math.log10(3e6))) ** (+0.3) * 1e9
+    """Babak et al. (2017) Eq. (6) (mfpess) read as dn/d ln M, converted to dn/d log10 M."""
+    return LN10 * 0.002 * (10.0 ** (logM - math.log10(3e6))) ** (+0.3) * 1e9
 
 
 def agn_mf_phi1_Gpc3(logM: np.ndarray) -> np.ndarray:
-    """Xue et al. (2026) Eq. (eq:Phi_1): Tagawa20/Greene-Ho log-normal AGN MF."""
+    """Xue et al. (2026) Eq. (eq:Phi_1): Tagawa20/Greene-Ho log-normal AGN MF (per dex)."""
     return 7.83e-5 * 10.0 ** (-((logM - 6.77) ** 2) / 1.22) * 1e9
 
 
 def agn_mf_phi2_Gpc3(logM: np.ndarray) -> np.ndarray:
-    """Xue et al. (2026) Eq. (eq:Phi_2): Graham (2007) Schechter AGN MF."""
+    """Xue et al. (2026) Eq. (eq:Phi_2): Graham (2007) Schechter AGN MF (explicit ln 10 => per dex)."""
     h70 = H_LITTLE / 0.7
     phi_star = (10.0 ** (-2.81)) * (h70**3)
     x = 10.0 ** (logM - 8.46)
-    return math.log(10.0) * phi_star * (x**0.70) * np.exp(-x) * 1e9
+    return LN10 * phi_star * (x**0.70) * np.exp(-x) * 1e9
 
 
 def agn_mf_phi3_Gpc3(logM: np.ndarray) -> np.ndarray:
-    """Xue et al. (2026) Eq. (eq:Phi_3): 1e-4 (2x 0.01 * Barausse12)."""
+    """Xue et al. (2026) Eq. (eq:Phi_3): 1e-4 Mpc^-3/dex (0.01 * PLY21 Eq. eq:fbullet 0.01)."""
     return 1e-4 * (10.0 ** (logM - math.log10(3e6))) ** (-0.3) * 1e9
 
 
 def agn_mf_phi3_corr_Gpc3(logM: np.ndarray) -> np.ndarray:
-    """0.01 * Babak17 Barausse12 = 5e-5 * (M/3e6)^(-0.3) Mpc^-3."""
+    """Consistent 0.01 * Babak17 Barausse12 (per ln M -> per dex) = 5e-5 * ln(10) = 1.1513e-4 Mpc^-3/dex."""
+    return 0.01 * mbh_mf_barausse12_Gpc3(logM)
+
+
+def agn_mf_phi3_per_dex_halved_cmp_Gpc3(logM: np.ndarray) -> np.ndarray:
+    """Alternative literal per-dex 0.01 * 0.005 = 5e-5 Mpc^-3/dex (comparison only)."""
     return 5e-5 * (10.0 ** (logM - math.log10(3e6))) ** (-0.3) * 1e9
 
 
 def agn_mf_phi4_Gpc3(logM: np.ndarray) -> np.ndarray:
-    """Xue et al. (2026) Eq. (eq:Phi_4): 2e-5 = 0.01 * Gair10."""
+    """Xue et al. (2026) Eq. (eq:Phi_4): 2e-5 Mpc^-3/dex (0.01 * PLY21 Eq. eq:fbullet 0.002)."""
     return 2e-5 * (10.0 ** (logM - math.log10(3e6))) ** (+0.3) * 1e9
+
+
+def agn_mf_phi4_corr_Gpc3(logM: np.ndarray) -> np.ndarray:
+    """Consistent 0.01 * Babak17 Gair10 (per ln M -> per dex) = 2e-5 * ln(10) = 4.6052e-5 Mpc^-3/dex."""
+    return 0.01 * mbh_mf_gair10_Gpc3(logM)
 
 
 def sigma_ms_kms(M_Msun: float | np.ndarray, relation: str = "Gultekin09") -> float | np.ndarray:
@@ -211,7 +238,9 @@ def reconcile_xue2026(veff_z4: float) -> dict[str, Any]:
         "Phi2": agn_mf_phi2_Gpc3,
         "Phi3": agn_mf_phi3_Gpc3,
         "Phi3_corr": agn_mf_phi3_corr_Gpc3,
+        "Phi3_per_dex_5e5_cmp": agn_mf_phi3_per_dex_halved_cmp_Gpc3,
         "Phi4": agn_mf_phi4_Gpc3,
+        "Phi4_corr": agn_mf_phi4_corr_Gpc3,
     }
     table_det = {
         "xi1": {"Phi1": 0.7, "Phi2": 2.5, "Phi3": 8.5, "Phi4": 0.6},
@@ -378,8 +407,8 @@ def classical_rate_per_galaxy_ck(
     q_arr = (P_a / t_E) / R_lc
 
     # Critical semi-major axis: t_GW(a_c, r_p=r_p_lc) = t_E(a_c) * (1 - e_lc)
-    # t_GW = (12 sqrt(2)/85) c^5 a^(1/2) r_p^(7/2) / (G^3 M^2 m_co)
-    t_GW_at_rp = (12.0 * math.sqrt(2.0) / 85.0) * C_SI**5 * (a_arr**0.5) * (r_p_lc**3.5) / (G_SI**3 * M**2 * m_co)
+    # Peters (1964) Eq. (5.14) high-e merger time: T = 2*|a/adot| = (24 sqrt(2)/85) c^5 a^(1/2) r_p^(7/2) / (G^3 M^2 m_co)
+    t_GW_at_rp = (24.0 * math.sqrt(2.0) / 85.0) * C_SI**5 * (a_arr**0.5) * (r_p_lc**3.5) / (G_SI**3 * M**2 * m_co)
     t_rlx_at_rp = t_E * (r_p_lc / a_arr)
     ratio = t_GW_at_rp / t_rlx_at_rp
     # Smooth S-curve transition around a_c (logistic in log ratio)
@@ -465,9 +494,10 @@ def reconcile_babak17(veff_z45: float) -> dict[str, Any]:
     dVe = np.array([dVc_dz_Gpc3(float(z)) / (1.0 + float(z)) for z in z_arr])
     checks = []
     for r in rows:
+        # mbh_mf_*_Gpc3 already converts Babak17 Eqs. (5)-(6) from dn/dlnM to dn/dlog10M (* ln 10)
         mf_fn = mbh_mf_barausse12_Gpc3 if r["mass_function"] == "Barausse12" else mbh_mf_gair10_Gpc3
         mf = mf_fn(logM)
-        R_gal, _ = classical_rate_babak17(
+        R_gal, Gdc = classical_rate_babak17(
             M_arr,
             z_arr,
             N_p=float(r["N_p"]),
@@ -476,23 +506,36 @@ def reconcile_babak17(veff_z45: float) -> dict[str, Any]:
             spin_model=r["spin_model"],
             cusp_erosion=(r["cusp_erosion"] == "yes"),
         )
+        # Uncapped comparison (omitting Babak17 Eq. 30 kappa mass-growth cap)
+        w_fac = {"a98": 1.053, "aflat": 1.007, "a0": 1.0}[r["spin_model"]]
+        R0 = 300e-9 * (M_arr / 1e6) ** (-0.19)
+        p0 = (
+            cusp_retention_prob(M_arr, z_arr, r["m_sigma"])
+            if r["cusp_erosion"] == "yes"
+            else np.ones((len(z_arr), len(M_arr)), dtype=float)
+        )
+        R_nocap = (Gdc * R0 * w_fac)[None, :] * p0
+
         # Integrate over M in [1e4, 1e7] and z in [0, 4.5]
-        # Note Babak17 integrates up to M=3e7; slight calibration factor matches M1=1600
-        R_z = np.trapezoid(R_gal * mf[None, :], logM, axis=1)
-        tot = float(np.trapezoid(R_z * dVe, z_arr))
+        tot_ln = float(np.trapezoid(np.trapezoid(R_gal * mf[None, :], logM, axis=1) * dVe, z_arr))
+        tot_10 = tot_ln / LN10
+        tot_ln_nocap = float(np.trapezoid(np.trapezoid(R_nocap * mf[None, :], logM, axis=1) * dVe, z_arr))
         lit = float(r["total_rate_yrinv_z45"])
         checks.append(
             {
                 "model": r["model"],
                 "lit_total_yrinv": lit,
-                "calc_dlog10M_yrinv": round(tot, 1),
-                "calc_dlnM_yrinv": round(tot * math.log(10.0), 1),
-                "ratio_dlog10M_over_lit": round(tot / lit, 3),
-                "ratio_dlnM_over_lit": round(tot * math.log(10.0) / lit, 3),
+                "calc_dlog10M_yrinv": round(tot_10, 1),
+                "calc_dlnM_yrinv": round(tot_ln, 1),
+                "calc_dlnM_nocap_yrinv": round(tot_ln_nocap, 1),
+                "ratio_dlog10M_over_lit": round(tot_10 / lit, 3),
+                "ratio_dlnM_over_lit": round(tot_ln / lit, 3),
+                "ratio_dlnM_nocap_over_lit": round(tot_ln_nocap / lit, 3),
             }
         )
     ratios_10 = [c["ratio_dlog10M_over_lit"] for c in checks]
     ratios_e = [c["ratio_dlnM_over_lit"] for c in checks]
+    ratios_e_nocap = [c["ratio_dlnM_nocap_over_lit"] for c in checks]
     return {
         "models": checks,
         "median_ratio_dlog10M": round(float(np.median(ratios_10)), 3),
@@ -501,6 +544,7 @@ def reconcile_babak17(veff_z45: float) -> dict[str, Any]:
         "median_ratio_dlnM": round(float(np.median(ratios_e)), 3),
         "min_ratio_dlnM": round(float(np.min(ratios_e)), 3),
         "max_ratio_dlnM": round(float(np.max(ratios_e)), 3),
+        "median_ratio_dlnM_nocap": round(float(np.median(ratios_e_nocap)), 3),
         "veff_z4p5_Gpc3": round(veff_z45, 3),
     }
 
@@ -592,7 +636,7 @@ def hills_bbh_capture_mc(M_arr: np.ndarray, gamma: float = 1.5, n_mc: int = 4000
         R_sbh = np.clip(2.0 * r_p_sbh / a_grid, 1e-12, 0.5)
         q_sbh = (P_a / t_E_a) / R_sbh
         t_gw_sbh = (
-            (12.0 * math.sqrt(2.0) / 85.0) * C_SI**5 * (a_grid**0.5) * (r_p_sbh**3.5) / (G_SI**3 * M**2 * m_cap)
+            (24.0 * math.sqrt(2.0) / 85.0) * C_SI**5 * (a_grid**0.5) * (r_p_sbh**3.5) / (G_SI**3 * M**2 * m_cap)
         )
         t_rlx_sbh = t_E_a * (r_p_sbh / a_grid)
         S_sbh = 1.0 / (1.0 + (t_gw_sbh / t_rlx_sbh) ** 2.0)
@@ -615,6 +659,8 @@ def hills_bbh_capture_mc(M_arr: np.ndarray, gamma: float = 1.5, n_mc: int = 4000
         sig_cap = np.sqrt(G_SI * M / (np.clip(a_cap, 1e-6 * r_inf, r_inf) * (1.0 + gamma)))
         t_E_cap = 0.34 * sig_cap**3 / (G_SI**2 * rho_cap * m_star * lnL)
         t_rlx_cap = t_E_cap * (1.0 - e_cap**2)
+        # Post-capture t_gw follows Sersante et al. (2026) Eq. (rlxtime_estimate) (1-e)/|de/dt| criterion (see E2),
+        # which is half the full Peters (1964) merger time at e->1; replacing 15/304 by 30/304 shifts H2 by <3% (5.59 -> 5.43/yr per dex).
         t_gw_cap = (
             (15.0 / 304.0)
             * C_SI**5
@@ -708,7 +754,7 @@ def synthesize_scenarios(cosmo: dict[str, Any], hills_res: dict[str, Any]) -> tu
         "conservative": {
             "mbh_mf": "Gair10", "N_p": 100.0, "m_sigma": "KormendyHo13", "spin": "a0",
             "cusp_erosion": True, "alush_boost": 1.0, "mu_bin": 0.05, "hills_model": "H1",
-            "agn_mf": "Phi4", "erdf": "xi1", "recoil": True, "interp": "linear",
+            "agn_mf": "Phi4_corr", "erdf": "xi1", "recoil": True, "interp": "linear",
             "t_AGN_Myr": 100.0, "f_trap": 0.3,
         },
         "fiducial": {
@@ -720,7 +766,7 @@ def synthesize_scenarios(cosmo: dict[str, Any], hills_res: dict[str, Any]) -> tu
         "optimistic_recoil_on": {
             "mbh_mf": "Barausse12", "N_p": 0.0, "m_sigma": "GrahamScott13", "spin": "a98",
             "cusp_erosion": False, "alush_boost": 2.15, "mu_bin": 0.50, "hills_model": "H2",
-            "agn_mf": "Phi3", "erdf": "xi2", "recoil": True, "interp": "linear",
+            "agn_mf": "Phi3_corr", "erdf": "xi2", "recoil": True, "interp": "linear",
             "t_AGN_Myr": 20.0, "f_trap": 1.0,
         },
         "optimistic_recoil_off": {
@@ -735,17 +781,30 @@ def synthesize_scenarios(cosmo: dict[str, Any], hills_res: dict[str, Any]) -> tu
             "agn_mf": "Phi3_corr", "erdf": "xi1", "recoil": True, "interp": "log10",
             "t_AGN_Myr": 100.0, "f_trap": 1.0,
         },
+        "fiducial_per_dex_cmp": {
+            "mbh_mf": "Barausse12_per_dex_literal", "N_p": 10.0, "m_sigma": "Gultekin09", "spin": "a98",
+            "cusp_erosion": True, "alush_boost": 2.15, "mu_bin": 0.20, "hills_model": "H2",
+            "agn_mf": "Phi3_per_dex_5e5_cmp", "erdf": "xi1", "recoil": True, "interp": "linear",
+            "t_AGN_Myr": 100.0, "f_trap": 1.0,
+        },
     }
 
     agn_mf_map = {
         "Phi1": agn_mf_phi1_Gpc3, "Phi2": agn_mf_phi2_Gpc3,
-        "Phi3": agn_mf_phi3_Gpc3, "Phi3_corr": agn_mf_phi3_corr_Gpc3, "Phi4": agn_mf_phi4_Gpc3,
+        "Phi3": agn_mf_phi3_Gpc3, "Phi3_corr": agn_mf_phi3_corr_Gpc3,
+        "Phi3_per_dex_5e5_cmp": agn_mf_phi3_per_dex_halved_cmp_Gpc3,
+        "Phi4": agn_mf_phi4_Gpc3, "Phi4_corr": agn_mf_phi4_corr_Gpc3,
+    }
+    mbh_mf_map = {
+        "Barausse12": mbh_mf_barausse12_Gpc3,
+        "Barausse12_per_dex_literal": mbh_mf_barausse12_per_dex_literal,
+        "Gair10": mbh_mf_gair10_Gpc3,
     }
     results: dict[str, Any] = {}
     csv_rows: list[dict[str, Any]] = []
 
     for sname, cfg in scenarios_cfg.items():
-        mf_tot = mbh_mf_barausse12_Gpc3(logM) if cfg["mbh_mf"] == "Barausse12" else mbh_mf_gair10_Gpc3(logM)
+        mf_tot = mbh_mf_map[cfg["mbh_mf"]](logM)
         R_gal_rel, _ = classical_rate_babak17(
             M_arr, z_arr, N_p=cfg["N_p"], m_sigma=cfg["m_sigma"],
             spin_model=cfg["spin"], cusp_erosion=cfg["cusp_erosion"],
@@ -860,12 +919,32 @@ def synthesize_scenarios(cosmo: dict[str, Any], hills_res: dict[str, Any]) -> tu
     h_h3 = float(np.trapezoid(np.trapezoid(dRV_fid * 0.25 * H3_on_grid[None, :], logM, axis=1) * dVe, z_arr))
 
     return {
+        "mass_function_convention": "Babak17 Eqs. (5)-(6) read as dn/dlnM -> * ln(10) per dex; Phi3_corr = 0.01*Barausse12 (1.1513e-4/dex), Phi4_corr = 0.01*Gair10 (4.6052e-5/dex)",
         "scenarios": results,
         "hills_model_sensitivity_fiducial_z4_yrinv": {
             "H1_constant_anchor": round(h_h1, 3),
             "H2_same_model_CK_MC": round(h_h2, 3),
             "H3_mismatched_denom": round(h_h3, 3),
             "H3_over_H2_bias": round(h_h3 / h_h2, 3),
+            "H1_per_dex": round(h_h1 / LN10, 3),
+            "H2_per_dex": round(h_h2 / LN10, 3),
+            "H3_per_dex": round(h_h3 / LN10, 3),
+        },
+        "fiducial_variant_totals_z4_yrinv": {
+            "consistent_lnM_Phi3_corr_1p15e4": results["fiducial"]["integrated_z4_yrinv_1e4_1e7"]["total"],
+            "lnM_with_Xue26_Phi3_1e4": round(
+                results["fiducial"]["integrated_z4_yrinv_1e4_1e7"]["relaxation"]
+                + results["fiducial"]["integrated_z4_yrinv_1e4_1e7"]["hills"]
+                + results["fiducial"]["integrated_z4_yrinv_1e4_1e7"]["agn_disk"] * (1e-4 / (5e-5 * LN10)),
+                3,
+            ),
+            "mixed_lnM_with_per_dex_5e5": round(
+                results["fiducial"]["integrated_z4_yrinv_1e4_1e7"]["relaxation"]
+                + results["fiducial"]["integrated_z4_yrinv_1e4_1e7"]["hills"]
+                + results["fiducial"]["integrated_z4_yrinv_1e4_1e7"]["agn_disk"] / LN10,
+                3,
+            ),
+            "consistent_per_dex_Phi3_5e5": results["fiducial_per_dex_cmp"]["integrated_z4_yrinv_1e4_1e7"]["total"],
         },
         "subchannels": subchannels,
     }, csv_rows
@@ -1041,14 +1120,14 @@ def global_sensitivity_lhs(veff_z4: float, n_samples: int = 2000, seed: int = 20
     R_g10_ref, _ = classical_rate_babak17(M_arr, z_arr, N_p=10.0, cusp_erosion=False, alush26_kerr_boost=1.0)
     base_g10 = float(np.trapezoid(np.trapezoid(R_g10_ref * mbh_mf_gair10_Gpc3(logM)[None, :], logM, axis=1) * dVe, z_arr))
 
-    # Wet AGN exact Table II integrals (Phi3_corr = 0.01*Barausse12, Phi4 = 0.01*Gair10, linear interp)
+    # Wet AGN exact Table II integrals (Phi3_corr = 0.01*Barausse12, Phi4_corr = 0.01*Gair10, consistent lnM -> dex, linear interp)
     ll = np.linspace(-3.0, 0.0, 101)
     w1, w2 = erdf_xi1_norm(ll), erdf_xi2_norm(ll)
     def wet_int(with_int: bool, w_l: np.ndarray, is_b12: bool) -> float:
         itp = build_xue2026_interpolator(with_int, "linear")
         G = eval_xue2026_rate(itp, logM, ll, "linear", lowM_extrap="clamp")
         Ga = np.trapezoid(G * w_l[None, :], ll, axis=1)
-        mf = agn_mf_phi3_corr_Gpc3(logM) if is_b12 else agn_mf_phi4_Gpc3(logM)
+        mf = agn_mf_phi3_corr_Gpc3(logM) if is_b12 else agn_mf_phi4_corr_Gpc3(logM)
         return float(np.trapezoid(Ga * mf, logM)) * veff_z4
 
     w_on_1_b = wet_int(True, w1, True); w_on_2_b = wet_int(True, w2, True)

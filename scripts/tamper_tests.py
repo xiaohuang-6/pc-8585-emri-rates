@@ -85,14 +85,14 @@ def make_tests():
         ("T02_dehnen_missing_ra", mut_replace("scripts/analytic_theorems.py", "phi_32_target = -2 * G * M / ra", "phi_32_target = -2 * G * M")),
         ("T03_fp_flux_sign", mut_replace("scripts/analytic_theorems.py", "-sp.Rational(1, 2) * Lm**2 / trlx", "sp.Rational(1, 2) * Lm**2 / trlx")),
         ("T04_ck_norm_break", mut_replace("scripts/analytic_theorems.py", "ck_target = Rq - 1 - sp.log(Rq)", "ck_target = Rq + 1 - sp.log(Rq)")),
-        ("T05_peters_coeff_2x", mut_replace("scripts/analytic_theorems.py", "t_ae_target = sp.Rational(12, 85) * sp.sqrt(2)", "t_ae_target = sp.Rational(24, 85) * sp.sqrt(2)")),
+        ("T05_peters_merge_coeff_half", mut_replace("scripts/analytic_theorems.py", "t_merge_target = sp.Rational(24, 85) * sp.sqrt(2)", "t_merge_target = sp.Rational(12, 85) * sp.sqrt(2)")),
         ("T06_schw_ibco_wrong", mut_replace("scripts/analytic_theorems.py", 'r_u.subs(Ls, 4 * rg) - 4 * rg', 'r_u.subs(Ls, 4 * rg) - 8 * rg')),
         ("T07_kerr_aeff_6_minus_4g", mut_replace("scripts/analytic_theorems.py", "5 / (6 - 2 * gam)", "5 / (6 - 4 * gam)")),
         ("T08_q_factor_4_break", mut_replace("scripts/analytic_theorems.py", "4 * D_s * P_s / Rlc_s", "D_s * P_s / Rlc_s")),
         ("T09_t_iota_factor_break", mut_replace("scripts/analytic_theorems.py", "assert inc_avg == sp.Rational(1, 2)", "assert inc_avg == sp.Rational(1, 4)")),
         ("T10_xue26_table2_corrupt", mut_replace("data/xue2026_table2.csv", "5.0,0.0,3845,2286,", "5.0,0.0,3845,22860,")),
         ("T11_babak17_missing_row", mut_replace("data/babak2017_models.csv", "M12,Barausse12,a98,no,Gultekin09,0,10,20000,4219,2279,arXiv:1703.09722v2 Table I\n", "")),
-        ("T12_errata_E5_factor_tamper", mut_replace("scripts/analytic_theorems.py", '"factor_error": 2.0,', '"factor_error": 3.0,')),
+        ("T12_errata_E6_aeff_tamper", mut_replace("scripts/analytic_theorems.py", '"exact_exp_at_BW_7_4": exp_exact,', '"exact_exp_at_BW_7_4": 3.0,')),
         ("T13_errata_E10_phi3_tamper", mut_replace("scripts/analytic_theorems.py", "1e-4 / 5e-5", "1.0")),  # fallback check via ratio literal
         ("T14_manifest_proof_tamper", mut_manifest_byte("proof.md")),
         ("T15_manifest_summary_tamper", mut_manifest_byte("results/summary.json")),
@@ -106,13 +106,13 @@ def make_tests():
 
 def main() -> None:
     tests = make_tests()
-    # Fix T13 to target an exact string present in analytic_theorems.py
+    # Fix T13 to target an exact string present in updated E10 of analytic_theorems.py
     def t13_fn(root: Path) -> bool:
         p = root / "scripts" / "analytic_theorems.py"
         txt = p.read_text(encoding="utf-8")
-        old = '"ratio": 2.0,'
+        old = '"phi3_over_0p01_barausse12_lnM": round(1e-4 / b12_0p01_dex, 4),'
         assert old in txt
-        p.write_text(txt.replace(old, '"ratio": 1.0,', 1), encoding="utf-8")
+        p.write_text(txt.replace(old, '"phi3_over_0p01_barausse12_lnM": 2.0,', 1), encoding="utf-8")
         return not run_verify(root)
 
     tests[12] = ("T13_errata_E10_phi3_tamper", t13_fn)

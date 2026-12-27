@@ -185,10 +185,35 @@ def prove_identities() -> dict[str, Any]:
     t_e_c, t_e_p = sp.series((eps / (-dedt)).subs(e, 1 - eps), eps, 0, 4).removeO().leadterm(eps)
     t_L_c, t_L_p = sp.series((1 / (-dLdt_L)).subs(e, 1 - eps), eps, 0, 3).removeO().leadterm(eps)
     t_ae_target = sp.Rational(12, 85) * sp.sqrt(2) * a**4 * c**5 / (G**3 * M**2 * m)
+    t_merge_target = sp.Rational(24, 85) * sp.sqrt(2) * a**4 * c**5 / (G**3 * M**2 * m)
     t_L_target = sp.sqrt(2) / 3 * a**4 * c**5 / (G**3 * M**2 * m)
     assert t_a_p == sp.Rational(7, 2) and sp.simplify(t_a_c - t_ae_target) == 0
     assert t_e_p == sp.Rational(7, 2) and sp.simplify(t_e_c - t_ae_target) == 0
     assert t_L_p == sp.Rational(5, 2) and sp.simplify(t_L_c - t_L_target) == 0
+    assert sp.simplify(t_merge_target - 2 * t_ae_target) == 0
+
+    # Exact Peters (1964) merger-time asymptotic integral check:
+    # At nearly fixed pericenter r_p = a*(1-e), da/dt ~ -a^(1/2) r_p^(-7/2), so
+    # T_merge = int_0^{a_0} da' / |da'/dt| = 2*a_0/|da_0/dt| = (24*sqrt(2)/85) a^4 c^5 (1-e)^(7/2) / (G^3 M^2 m).
+    # Verify exact Peters (1964) Eq. (5.14) integral converges to 24*sqrt(2)/85 as e_0 -> 1.
+    exact_24 = mp.mpf(24) * mp.sqrt(2) / 85
+    peters_num_ratios = {}
+    for e0_str in ("0.9", "0.99", "0.999", "0.9999", "0.99999"):
+        e0 = mp.mpf(e0_str)
+        c0_a0 = (1 - e0**2) * e0 ** (-mp.mpf(12) / 19) * (1 + mp.mpf(121) / 304 * e0**2) ** (-mp.mpf(870) / 2299)
+        integrand = lambda ev: (
+            ev ** (mp.mpf(29) / 19)
+            * (1 + mp.mpf(121) / 304 * ev**2) ** (mp.mpf(1181) / 2299)
+            / (1 - ev**2) ** (mp.mpf(3) / 2)
+        )
+        I_val = mp.quad(integrand, [0, e0])
+        T_dim = (mp.mpf(12) / 19) * (mp.mpf(5) / 64) * c0_a0**4 * I_val
+        coeff_e0 = T_dim / (1 - e0) ** (mp.mpf(7) / 2)
+        peters_num_ratios[f"e0_{e0_str}"] = {
+            "coeff": mp.nstr(coeff_e0, 12),
+            "ratio_to_24sqrt2_85": mp.nstr(coeff_e0 / exact_24, 9),
+        }
+    assert abs(mp.mpf(peters_num_ratios["e0_0.99999"]["ratio_to_24sqrt2_85"]) - 1) < mp.mpf("0.01")
 
     # Pericenter invariance ratio at e -> 1 vs e = 0.99
     rp_const_coeff = (mp.mpf(425) / 304) ** (mp.mpf(870) / 2299) / 2
@@ -201,6 +226,10 @@ def prove_identities() -> dict[str, Any]:
         "ode_residual": str(ode_res),
         "t_a_and_t_e_high_e_coeff": "12*sqrt(2)/85",
         "t_a_coeff_arb": _arb_str(arb(12) * arb(2).sqrt() / arb(85), 25),
+        "t_merge_high_e_coeff": "24*sqrt(2)/85",
+        "t_merge_coeff_arb": _arb_str(arb(24) * arb(2).sqrt() / arb(85), 25),
+        "t_merge_over_t_a": "2",
+        "peters_eq514_high_e_convergence": peters_num_ratios,
         "t_L_high_e_coeff": "sqrt(2)/3",
         "t_circ_exact": "5*c^5*a^4/(256*G^3*m*M^2)",
         "rp_over_c0_limit_e1_80dps": mp.nstr(rp_const_coeff, 25),
@@ -426,8 +455,26 @@ def prove_identities() -> dict[str, Any]:
     return out
 
 
-def verify_errata() -> dict[str, Any]:
-    """Machine-check every verbatim primary-source erratum E1-E14."""
+def verify_withdrawn_errata() -> dict[str, Any]:
+    """Audit trail of errata withdrawn in revision 1 (kept separate from active ledger)."""
+    return {
+        "E5_alush26_tGW_factor2": {
+            "status": "withdrawn_in_rev1",
+            "arxiv": "2610.18964v1",
+            "locator": "Sec. 2.1, Eq. (eq: GW timescale) (main.tex:111)",
+            "printed_coeff": "24*sqrt(2)/85",
+            "reason": (
+                "24*sqrt(2)/85 * a^4 c^5 (1-e)^(7/2) / (G^3 M^2 m) IS the exact Peters (1964) Eq. (5.14) "
+                "high-eccentricity time to merger: |a/adot| = 12*sqrt(2)/85 is half of it because a shrinks "
+                "at nearly fixed pericenter (da/dt ~ -a^(1/2), so T = 2*a/|adot|). Verified numerically "
+                "via Peters' integral (ratio 0.9935 at e_0=0.99999, converging monotonically to 1)."
+            ),
+        }
+    }
+
+
+def verify_errata(babak_rec: dict[str, Any] | None = None) -> dict[str, Any]:
+    """Machine-check the 14 active verbatim primary-source errata (E1-E4, E6-E15; E5 withdrawn)."""
     G_si = 6.67430e-11
     c_si = 2.99792458e8
     Msun = 1.98847e30
@@ -492,15 +539,8 @@ def verify_errata() -> dict[str, Any]:
         "other": "stray '=' on line 644; abstract 0.034/0.097 vs Sec. 3.1 0.0346/0.0975; L_c vs J_c notation",
     }
 
-    # E5: Alush26 (2610.18964v1) Peters timescale 2x factor
-    errata["E5_alush26_tGW_factor2"] = {
-        "arxiv": "2610.18964v1",
-        "locator": "Sec. 2.1, Eq. (eq: GW timescale) (main.tex:111)",
-        "severity": "major_factor_2",
-        "printed_coeff": "24*sqrt(2)/85",
-        "exact_coeff": "12*sqrt(2)/85",
-        "factor_error": 2.0,
-    }
+    # E5 WITHDRAWN in revision 1 (see verify_withdrawn_errata()):
+    # Alush26 Eq. (eq: GW timescale) 24*sqrt(2)/85 IS the exact Peters (1964) high-e merger time.
 
     # E6: Alush26 a_eff exponent typo 6-4*gamma vs 6-2*gamma
     exp_printed = 5.0 / (6.0 - 4.0 * 1.75)
@@ -548,15 +588,29 @@ def verify_errata() -> dict[str, Any]:
         "explanation": "Log-rate interpolation hits 0.009-0.093 (matching issue #8268 review); linear RegularGridInterpolator gives 0.0147-0.1980 (Phi1=0.0245~0.025), still 1.97x below 0.39.",
     }
 
-    # E10: Xue26 Phi_3 normalization 2x vs Babak17 Barausse12 * f_AGN
-    errata["E10_xue26_phi3_factor2"] = {
+    # E10: Xue26 Phi_3 / Phi_4 normalization traced to Pan, Lyu & Yang (2021, arXiv:2104.01208) Eq. (eq:fbullet)
+    # Under Babak17 log = ln (per E15): 0.01*0.005*ln(10) = 1.1513e-4 Mpc^-3/dex (close to Xue26 Phi_3 = 1e-4)
+    # and 0.01*0.002*ln(10) = 4.6052e-5 Mpc^-3/dex (vs. Xue26 Phi_4 = 2e-5, which omits ln 10).
+    ln10 = math.log(10.0)
+    b12_0p01_dex = 0.01 * 0.005 * ln10
+    g10_0p01_dex = 0.01 * 0.002 * ln10
+    errata["E10_xue26_phi3_phi4_mf_convention"] = {
         "arxiv": "2605.29305v1",
-        "locator": "Sec. II.G, Eq. (eq:Phi_3) (LISA_AGN.tex:509) vs arXiv:1703.09722v2 Eq. (mfapprox)",
-        "severity": "major_factor_2",
-        "printed_Phi3_norm_Mpc3": 1e-4,
-        "babak17_0p01_x_0p005_Mpc3": 5e-5,
-        "ratio": 2.0,
-        "note": "Eq. (eq:Phi_4)=2e-5 matches 0.01*0.002 (Gair10) exactly, whereas Phi_3 is 2x 0.01*0.005 (Barausse12).",
+        "upstream_source": "2104.01208 (Pan, Lyu & Yang 2021, PRD 104, 063007, Eq. eq:fbullet)",
+        "locator": "Sec. II.G, Eqs. (eq:Phi_3)-(eq:Phi_4) (LISA_AGN.tex:507-510) vs arXiv:1703.09722v2 Eqs. (5)-(6)",
+        "severity": "minor_convention_note",
+        "printed_Phi3_norm_Mpc3_per_dex": 1e-4,
+        "babak17_0p01_B12_lnM_to_dex_Mpc3": round(b12_0p01_dex, 8),
+        "phi3_over_0p01_barausse12_lnM": round(1e-4 / b12_0p01_dex, 4),
+        "printed_Phi4_norm_Mpc3_per_dex": 2e-5,
+        "babak17_0p01_G10_lnM_to_dex_Mpc3": round(g10_0p01_dex, 8),
+        "phi4_over_0p01_gair10_lnM": round(2e-5 / g10_0p01_dex, 4),
+        "note": (
+            "Reclassified from rev-0 major_factor_2 under consistent log=ln reading of Babak17 Eqs. (5)-(6): "
+            "Xue26 takes f_AGN=0.01 times Pan, Lyu & Yang (2021) Eq. (eq:fbullet) [0.01, 0.002] Mpc^-3 per dex. "
+            "0.01*0.005*ln(10)=1.151e-4 Mpc^-3/dex (within 13% of Phi_3=1e-4), whereas Phi_4=2e-5 keeps 0.002 "
+            "without the ln(10) conversion relative to 0.01*0.002*ln(10)=4.605e-5 Mpc^-3/dex."
+        ),
     }
 
     # E11: Xue26 Gamma_inc sign & Table III caption cross-ref
@@ -613,21 +667,42 @@ def verify_errata() -> dict[str, Any]:
         "note": "Line 605 quotes ~6 Gyr for a 'Milky Way-like MBH', which matches M=1e6 Msun (7.64 Gyr), not Sgr A* M=4e6 Msun (42.0 Gyr).",
     }
 
-    # E15: Babak17 (1703.09722v2) Table I ln(10) convention discrepancy vs Fig. 1 dlog10 M
-    # Raw M12 (Barausse12, no erosion, Np=0): dlog10 M gives ~9400 yr^-1 vs dln M ~21645 yr^-1 (Table I: 20000)
-    # Raw M6 (Barausse12, no erosion, Np=10): dlog10 M gives ~871 yr^-1 vs dln M ~2005 yr^-1 (Table I: 2080)
+    # E15: Babak17 (1703.09722v2) 'log' vs 'ln' MF label (Fig. 1) & Eq. (30) mass-growth cap on M7/M12
+    # Gair et al. (2010, arXiv:1004.1921) write dn/dlnM in Abstract/Intro/Conclusions (and delta ln M ~ 0.2),
+    # while writing dn/dlogM in Sec. III/IV when fitting Greene & Ho (2007).
+    # Reading Babak17 Eqs. (5)-(6) as dn/dlnM makes Table I consistent (NOT off by ln 10);
+    # only Fig. 1's log10 M caption label is in question.
+    # For N_p=0 (M7, M12), Eq. (30) mass-growth cap kappa=min(e^-1 M/Delta M, 1) cuts predicted rates by ~2x.
+    bmap = {m["model"]: m for m in babak_rec["models"]} if babak_rec else {}
+    m6_dln = bmap["M6"]["calc_dlnM_yrinv"] if bmap else 2060.4
+    m6_d10 = bmap["M6"]["calc_dlog10M_yrinv"] if bmap else 894.8
+    m7_cap = bmap["M7"]["calc_dlnM_yrinv"] if bmap else 7844.9
+    m7_nocap = bmap["M7"]["calc_dlnM_nocap_yrinv"] if bmap else 21593.7
+    m12_cap = bmap["M12"]["calc_dlnM_yrinv"] if bmap else 9872.3
+    m12_nocap = bmap["M12"]["calc_dlnM_nocap_yrinv"] if bmap else 23761.8
     errata["E15_babak17_ln10_mf_convention"] = {
         "arxiv": "1703.09722v2",
-        "locator": "Eqs. (mfapprox)-(mfpess) (EMRI_paper.tex:459,466) vs Fig. mfuncnew (478) & Table I (865-876)",
-        "severity": "major_factor_ln10",
-        "ln10_factor": round(math.log(10.0), 6),
-        "M6_dlog10M_yrinv": 870.5,
-        "M6_dlnM_yrinv": round(870.5 * math.log(10.0), 1),
+        "upstream_source": "1004.1921 (Gair, Tang & Volonteri 2010, PRD 81, 104014)",
+        "locator": "Eqs. (5)-(6) (mfapprox, mfpess; EMRI_paper.tex:459,466) vs Fig. 1 (478), Eq. (30) (781), & Table I (865-876)",
+        "severity": "minor_convention_and_cap_note",
+        "ln10_factor": round(ln10, 6),
+        "M6_dlog10M_yrinv": m6_d10,
+        "M6_dlnM_yrinv": m6_dln,
         "M6_table1_yrinv": 2080.0,
-        "M12_dlog10M_yrinv": 9400.2,
-        "M12_dlnM_yrinv": round(9400.2 * math.log(10.0), 1),
+        "M7_cap_dlnM_yrinv": m7_cap,
+        "M7_nocap_dlnM_yrinv": m7_nocap,
+        "M7_table1_yrinv": 15800.0,
+        "M12_cap_dlnM_yrinv": m12_cap,
+        "M12_nocap_dlnM_yrinv": m12_nocap,
         "M12_table1_yrinv": 20000.0,
-        "note": "Table I matches integrating Eqs. (mfapprox)/(mfpess) as dn/dlnM rather than dn/dlog10M (as labeled in Fig. 1 caption), a factor of ln(10)=2.3026.",
+        "rev0_uncapped_M12_note": "Rev-0 quoted M12=9400.2 (per dex) and 21644.8 (per ln M) omitted Eq. (30) cap.",
+        "note": (
+            "Following Gair et al. (2010, arXiv:1004.1921) who write dn/dlnM in Abstract/Intro/Conclusions, "
+            "'log' in Babak17 Eqs. (5)-(6) denotes natural log ln M; Table I is then NOT off by ln(10), "
+            "and only Fig. 1's log10 M caption label is in question. With Babak17 Eq. (30) mass-growth cap "
+            "kappa=min(exp(-1) M/Delta M, 1), N_p=0 models M7 and M12 are ~2x below Table I (7845 vs 15800, "
+            "9872 vs 20000 yr^-1 per ln M), whereas uncapped they give 21594 and 23762 yr^-1."
+        ),
     }
 
     return errata
@@ -635,5 +710,5 @@ def verify_errata() -> dict[str, Any]:
 
 if __name__ == "__main__":
     import json
-    res = {"theorems": prove_identities(), "errata": verify_errata()}
+    res = {"theorems": prove_identities(), "errata": verify_errata(), "withdrawn_errata": verify_withdrawn_errata()}
     print(json.dumps(res, indent=2, sort_keys=True))

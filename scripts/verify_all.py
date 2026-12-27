@@ -2,7 +2,7 @@
 """End-to-end deterministic verification driver for PC-8585.
 
 Runs:
-  1. analytic_theorems.py  (SymPy + 80-dps mpmath + flint.arb exact proofs & errata E1-E14)
+  1. analytic_theorems.py  (SymPy + 80-dps mpmath + flint.arb exact proofs & 14 active errata; E5 withdrawn)
   2. emri_rates_synthesis.py (multi-channel rates, reconciliations, Hills MC, Fisher, LHS)
   3. Strict internal assertion suite (physics invariants, bounds, CSV cross-checks)
   4. Writes deterministic results/summary.json, results/rate_grid_M_z.csv, results/check_output.txt
@@ -26,7 +26,7 @@ import analytic_theorems as at  # noqa: E402
 import emri_rates_synthesis as ers  # noqa: E402
 
 
-def verify_assertions(theorems: dict, errata: dict, synth_out: dict) -> list[str]:
+def verify_assertions(theorems: dict, errata: dict, withdrawn_errata: dict, synth_out: dict) -> list[str]:
     checks: list[str] = []
 
     # 1. Exact theorems
@@ -47,7 +47,9 @@ def verify_assertions(theorems: dict, errata: dict, synth_out: dict) -> list[str
 
     assert theorems["T4_peters_gw_invariants"]["ode_residual"] == "0"
     assert theorems["T4_peters_gw_invariants"]["t_a_and_t_e_high_e_coeff"] == "12*sqrt(2)/85"
-    checks.append("PASS T4 Peters (1964) ODE invariant & 12*sqrt(2)/85 high-e timescale")
+    assert theorems["T4_peters_gw_invariants"]["t_merge_high_e_coeff"] == "24*sqrt(2)/85"
+    assert float(theorems["T4_peters_gw_invariants"]["peters_eq514_high_e_convergence"]["e0_0.99999"]["ratio_to_24sqrt2_85"]) > 0.99
+    checks.append("PASS T4 Peters (1964) ODE invariant, |a/adot|=12*sqrt(2)/85 & merger T=24*sqrt(2)/85")
 
     assert theorems["T5_schwarzschild_loss_cone"]["dV_dr_at_ru_residual"] == "0"
     assert theorems["T5_schwarzschild_loss_cone"]["turning_point_E2_residual"] == "0"
@@ -71,16 +73,19 @@ def verify_assertions(theorems: dict, errata: dict, synth_out: dict) -> list[str
     assert float(theorems["T11_simplex_fisher_identity"]["det_I_residual_80dps"]) < 1e-70
     checks.append("PASS T9-T11 Cusp-regrowth exponent, Hills scales, & 2-simplex Fisher identity")
 
-    # 2. Errata ledger E1-E15
-    assert len(errata) == 15
-    assert errata["E5_alush26_tGW_factor2"]["factor_error"] == 2.0
+    # 2. Errata ledger: 14 active (E1-E4, E6-E15); E5 withdrawn in revision 1
+    assert len(errata) == 14
+    assert "E5_alush26_tGW_factor2" not in errata
+    assert len(withdrawn_errata) == 1 and withdrawn_errata["E5_alush26_tGW_factor2"]["status"] == "withdrawn_in_rev1"
     assert errata["E6_alush26_aeff_exponent"]["printed_exp_at_BW_7_4"] == -5.0
     assert errata["E6_alush26_aeff_exponent"]["exact_exp_at_BW_7_4"] == 2.0
-    assert errata["E10_xue26_phi3_factor2"]["ratio"] == 2.0
+    assert 0.86 < errata["E10_xue26_phi3_phi4_mf_convention"]["phi3_over_0p01_barausse12_lnM"] < 0.88
     assert errata["E13_mancieri25_q_factor4"]["factor_error"] == 4.0
     assert errata["E15_babak17_ln10_mf_convention"]["M6_table1_yrinv"] == 2080.0
+    assert 9800.0 < errata["E15_babak17_ln10_mf_convention"]["M12_cap_dlnM_yrinv"] < 9950.0
+    assert 7750.0 < errata["E15_babak17_ln10_mf_convention"]["M7_cap_dlnM_yrinv"] < 7950.0
     assert errata["E2_sersante26_F_ecap_low_e"]["t_GW_e0p99_Myr"] > 3.7 and errata["E2_sersante26_F_ecap_low_e"]["t_GW_e0p99_Myr"] < 3.75
-    checks.append("PASS Errata ledger E1-E15 verified verbatim & quantitatively")
+    checks.append("PASS Errata ledger: 14 active (E1-E4, E6-E15) + E5 withdrawn in rev 1 verified verbatim")
 
     # 3. Xue26 Table II reconciliation
     xue = synth_out["xue2026_reconciliation"]
@@ -108,28 +113,35 @@ def verify_assertions(theorems: dict, errata: dict, synth_out: dict) -> list[str
         f"dlnM={b17['median_ratio_dlnM']:.3f} (E15 ln(10) factor confirmed)"
     )
 
-    # 5. Hills MC benchmark & Broggi beta check
+    # 5. Hills MC benchmark & Broggi beta check (with Peters merger time 24*sqrt(2)/85)
     hmc = synth_out["hills_mc_scaling"]["benchmark_4e6"]
     assert abs(hmc["beta_median_q0p13_mc"] - 1.2689) < 0.02
     assert abs(hmc["sersante26_ratio"] - 156.0 / 1344.0) < 1e-6
+    assert abs(hmc["calibration_factor_to_sersante26"] - 0.0057) < 0.0002
+    h_1e4 = synth_out["hills_mc_scaling"]["mass_grid"][0]["H2_ratio_calibrated"]
+    assert abs(h_1e4 - 0.0054) < 0.0003
     hsens = synth_out["synthesis"]["hills_model_sensitivity_fiducial_z4_yrinv"]
+    assert abs(hsens["H2_per_dex"] - 5.59) < 0.05
     assert hsens["H1_constant_anchor"] > 0 and hsens["H2_same_model_CK_MC"] > 0
     checks.append(
-        f"PASS Hills Broggi-beta MC: median(beta|q=0.13)={hmc['beta_median_q0p13_mc']:.4f} (exact 1.2689; pop-avg lit 1.22), "
-        f"fiducial H1={hsens['H1_constant_anchor']:.2f}, H2={hsens['H2_same_model_CK_MC']:.2f}, H3={hsens['H3_mismatched_denom']:.2f} yr^-1"
+        f"PASS Hills Broggi-beta MC (24sqrt2/85): cal={hmc['calibration_factor_to_sersante26']:.5f}, "
+        f"r(1e4)={h_1e4:.5f}, median(beta|q=0.13)={hmc['beta_median_q0p13_mc']:.4f}; "
+        f"fiducial per-lnM H1={hsens['H1_constant_anchor']:.2f}, H2={hsens['H2_same_model_CK_MC']:.2f}, H3={hsens['H3_mismatched_denom']:.2f} "
+        f"(per-dex H2={hsens['H2_per_dex']:.2f}) yr^-1"
     )
 
     # 6. Multi-channel scenarios & Fisher PSD check
     scen = synth_out["synthesis"]["scenarios"]
     assert scen["conservative"]["integrated_z4_yrinv_1e4_1e7"]["total"] < scen["fiducial"]["integrated_z4_yrinv_1e4_1e7"]["total"]
+    assert scen["fiducial_per_dex_cmp"]["integrated_z4_yrinv_1e4_1e7"]["total"] < scen["fiducial"]["integrated_z4_yrinv_1e4_1e7"]["total"]
     assert scen["fiducial"]["integrated_z4_yrinv_1e4_1e7"]["total"] < scen["optimistic_recoil_on"]["integrated_z4_yrinv_1e4_1e7"]["total"]
     fish_full = synth_out["fisher_separability"]["with_e_cosiota_M"]
     fish_no_i = synth_out["fisher_separability"]["with_e_M_only"]
     assert fish_full["eigenvalues"][0] > 0.0
     assert fish_full["sigma_sqrtN_f_wet"] <= fish_no_i["sigma_sqrtN_f_wet"]
     checks.append(
-        f"PASS Multi-channel synthesis & Fisher PSD: cons={scen['conservative']['integrated_z4_yrinv_1e4_1e7']['total']:.2f}, "
-        f"fid={scen['fiducial']['integrated_z4_yrinv_1e4_1e7']['total']:.2f}, "
+        f"PASS Multi-channel synthesis (per ln M) & Fisher PSD: cons={scen['conservative']['integrated_z4_yrinv_1e4_1e7']['total']:.2f}, "
+        f"fid={scen['fiducial']['integrated_z4_yrinv_1e4_1e7']['total']:.2f} (per-dex cmp={scen['fiducial_per_dex_cmp']['integrated_z4_yrinv_1e4_1e7']['total']:.2f}), "
         f"opt_on={scen['optimistic_recoil_on']['integrated_z4_yrinv_1e4_1e7']['total']:.2f} yr^-1; "
         f"sigma(f_wet)*sqrt(N)={fish_full['sigma_sqrtN_f_wet']:.4f} (w/ cos i) vs {fish_no_i['sigma_sqrtN_f_wet']:.4f} (w/o)"
     )
@@ -148,9 +160,10 @@ def verify_assertions(theorems: dict, errata: dict, synth_out: dict) -> list[str
 def main() -> None:
     RESULTS_DIR.mkdir(parents=True, exist_ok=True)
     theorems = at.prove_identities()
-    errata = at.verify_errata()
     synth_out, csv_rows = ers.run_all()
-    checks = verify_assertions(theorems, errata, synth_out)
+    errata = at.verify_errata(synth_out["babak2017_reconciliation"])
+    withdrawn_errata = at.verify_withdrawn_errata()
+    checks = verify_assertions(theorems, errata, withdrawn_errata, synth_out)
 
     summary = {
         "problem": "PC-8585",
@@ -158,6 +171,7 @@ def main() -> None:
         "claim": "partial result",
         "theorems": theorems,
         "errata": errata,
+        "withdrawn_errata": withdrawn_errata,
         "synthesis_bundle": synth_out,
         "checks": checks,
     }
@@ -188,7 +202,7 @@ def main() -> None:
         f"COSMOLOGY: DH={synth_out['cosmology']['DH_Gpc']:.6f} Gpc, V_eff(z<=4)={synth_out['cosmology']['V_eff_z4_Gpc3']:.4f} Gpc^3, V_eff(z<=4.5)={synth_out['cosmology']['V_eff_z4p5_Gpc3']:.4f} Gpc^3",
         "SCENARIO TOTALS (z <= 4, intrinsic, yr^-1):",
     ]
-    for sname in ("conservative", "fiducial", "fiducial_log10_interp_cmp", "optimistic_recoil_on", "optimistic_recoil_off"):
+    for sname in ("conservative", "fiducial", "fiducial_log10_interp_cmp", "fiducial_per_dex_cmp", "optimistic_recoil_on", "optimistic_recoil_off"):
         sc = synth_out["synthesis"]["scenarios"][sname]
         t_all = sc["integrated_z4_yrinv_1e4_1e7"]
         t_core = sc["integrated_z4_yrinv_1e5_1e7_no_extrap"]
