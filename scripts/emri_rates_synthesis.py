@@ -460,9 +460,10 @@ def classical_rate_babak17(
         * f_co_rel
     )
     Gamma_dc = np.minimum(td_over_trel, 1.0)
-    # Spin factor W(a)^(-0.83) (Babak17 Eq. 821; W(0)=1, W(0.98)~0.32 -> 2.57x? Wait: check M7/M10!)
-    # Calibrated to Babak17 Table I M1/M10 = 1600/1520 = 1.053 (intrinsic total), M9/M10=1.007
-    # Note: in Alush26 Table 1, 3D chi=0.9 / 2D geodesics = 2.15x at 1e6, 1.00x at 1e4!
+    # Spin factor W(a)^(-0.83) (Babak17 Eq. 821), calibrated to Babak17 Table I M1/M10 = 1600/1520 = 1.053
+    # (intrinsic total) and M9/M10 = 1.007.
+    # Alush26 Table 1 reports 3D Kerr chi=0.9 / 2D Schwarzschild-geodesic ratio up to 2.15x at 1e6 (1.00x at 1e4).
+    # NEVER multiply both together: refuse alush26_kerr_boost > 1.0 unless spin_model == "a0".
     if spin_model == "a98":
         w_fac = 1.053
     elif spin_model == "aflat":
@@ -471,6 +472,11 @@ def classical_rate_babak17(
         w_fac = 1.0
     else:
         raise ValueError(spin_model)
+    if alush26_kerr_boost > 1.0 and spin_model != "a0":
+        raise ValueError(
+            f"Refusing to double-count spin: spin_model={spin_model!r} already applies w_fac={w_fac}; "
+            f"use spin_model='a0' when applying alush26_kerr_boost={alush26_kerr_boost}."
+        )
     # Mass-dependent Alush26 3D Kerr boost smoothly saturating to 1 at cliffhanger scale 1e4 Msun
     kerr_arr = 1.0 + (alush26_kerr_boost - 1.0) / (1.0 + (3e4 / M_Msun) ** 1.5)
     if cusp_erosion:
@@ -759,31 +765,37 @@ def synthesize_scenarios(cosmo: dict[str, Any], hills_res: dict[str, Any]) -> tu
         },
         "fiducial": {
             "mbh_mf": "Barausse12", "N_p": 10.0, "m_sigma": "Gultekin09", "spin": "a98",
+            "cusp_erosion": True, "alush_boost": 1.0, "mu_bin": 0.20, "hills_model": "H2",
+            "agn_mf": "Phi3_corr", "erdf": "xi1", "recoil": True, "interp": "linear",
+            "t_AGN_Myr": 100.0, "f_trap": 1.0,
+        },
+        "fiducial_alush3d_ablation": {
+            "mbh_mf": "Barausse12", "N_p": 10.0, "m_sigma": "Gultekin09", "spin": "a0",
             "cusp_erosion": True, "alush_boost": 2.15, "mu_bin": 0.20, "hills_model": "H2",
             "agn_mf": "Phi3_corr", "erdf": "xi1", "recoil": True, "interp": "linear",
             "t_AGN_Myr": 100.0, "f_trap": 1.0,
         },
         "optimistic_recoil_on": {
             "mbh_mf": "Barausse12", "N_p": 0.0, "m_sigma": "GrahamScott13", "spin": "a98",
-            "cusp_erosion": False, "alush_boost": 2.15, "mu_bin": 0.50, "hills_model": "H2",
+            "cusp_erosion": False, "alush_boost": 1.0, "mu_bin": 0.50, "hills_model": "H2",
             "agn_mf": "Phi3_corr", "erdf": "xi2", "recoil": True, "interp": "linear",
             "t_AGN_Myr": 20.0, "f_trap": 1.0,
         },
         "optimistic_recoil_off": {
             "mbh_mf": "Barausse12", "N_p": 10.0, "m_sigma": "Gultekin09", "spin": "a98",
-            "cusp_erosion": True, "alush_boost": 2.15, "mu_bin": 0.20, "hills_model": "H2",
+            "cusp_erosion": True, "alush_boost": 1.0, "mu_bin": 0.20, "hills_model": "H2",
             "agn_mf": "Phi3_corr", "erdf": "xi2", "recoil": False, "interp": "linear",
             "t_AGN_Myr": 100.0, "f_trap": 1.0,
         },
         "fiducial_log10_interp_cmp": {
             "mbh_mf": "Barausse12", "N_p": 10.0, "m_sigma": "Gultekin09", "spin": "a98",
-            "cusp_erosion": True, "alush_boost": 2.15, "mu_bin": 0.20, "hills_model": "H2",
+            "cusp_erosion": True, "alush_boost": 1.0, "mu_bin": 0.20, "hills_model": "H2",
             "agn_mf": "Phi3_corr", "erdf": "xi1", "recoil": True, "interp": "log10",
             "t_AGN_Myr": 100.0, "f_trap": 1.0,
         },
         "fiducial_per_dex_cmp": {
             "mbh_mf": "Barausse12_per_dex_literal", "N_p": 10.0, "m_sigma": "Gultekin09", "spin": "a98",
-            "cusp_erosion": True, "alush_boost": 2.15, "mu_bin": 0.20, "hills_model": "H2",
+            "cusp_erosion": True, "alush_boost": 1.0, "mu_bin": 0.20, "hills_model": "H2",
             "agn_mf": "Phi3_per_dex_5e5_cmp", "erdf": "xi1", "recoil": True, "interp": "linear",
             "t_AGN_Myr": 100.0, "f_trap": 1.0,
         },
@@ -911,8 +923,8 @@ def synthesize_scenarios(cosmo: dict[str, Any], hills_res: dict[str, Any]) -> tu
         },
     }
 
-    # Check Hills H2 vs H3 sensitivity for fiducial scenario
-    R_gal_fid, _ = classical_rate_babak17(M_arr, z_arr, N_p=10.0, m_sigma="Gultekin09", spin_model="a98", cusp_erosion=True, alush26_kerr_boost=2.15)
+    # Check Hills H1/H2/H3 sensitivity for fiducial scenario (single spin factor 1.053, NO double-counted Alush boost)
+    R_gal_fid, _ = classical_rate_babak17(M_arr, z_arr, N_p=10.0, m_sigma="Gultekin09", spin_model="a98", cusp_erosion=True, alush26_kerr_boost=1.0)
     dRV_fid = R_gal_fid * mbh_mf_barausse12_Gpc3(logM)[None, :]
     h_h1 = float(np.trapezoid(np.trapezoid(dRV_fid * 0.25 * H1_on_grid[None, :], logM, axis=1) * dVe, z_arr))
     h_h2 = float(np.trapezoid(np.trapezoid(dRV_fid * 0.25 * H2_on_grid[None, :], logM, axis=1) * dVe, z_arr))
@@ -920,7 +932,9 @@ def synthesize_scenarios(cosmo: dict[str, Any], hills_res: dict[str, Any]) -> tu
 
     return {
         "mass_function_convention": "Babak17 Eqs. (5)-(6) read as dn/dlnM -> * ln(10) per dex; Phi3_corr = 0.01*Barausse12 (1.1513e-4/dex), Phi4_corr = 0.01*Gair10 (4.6052e-5/dex)",
+        "spin_convention": "Single spin factor only: Babak17 Table I w_fac=1.053 (a98) in primary scenarios; Alush26 3D/2D-geodesic ratio (<=2.15x) isolated in fiducial_alush3d_ablation with spin='a0'.",
         "scenarios": results,
+        "hills_H2_on_grid": [float(x) for x in H2_on_grid],
         "hills_model_sensitivity_fiducial_z4_yrinv": {
             "H1_constant_anchor": round(h_h1, 3),
             "H2_same_model_CK_MC": round(h_h2, 3),
@@ -1081,8 +1095,19 @@ def fisher_balanced_check(
     }
 
 
-def global_sensitivity_lhs(veff_z4: float, n_samples: int = 2000, seed: int = 20261227) -> dict[str, Any]:
-    """Deterministic Latin-Hypercube global posterior sensitivity over astrophysical priors."""
+def global_sensitivity_lhs(
+    veff_z4: float,
+    H2_on_grid: np.ndarray,
+    fiducial_totals: dict[str, float] | None = None,
+    n_samples: int = 2000,
+    seed: int = 20261227,
+) -> dict[str, Any]:
+    """Exact Latin-Hypercube global sensitivity calling the SAME synthesis rate functions:
+    - classical_rate_babak17() with Eq. (30) mass-growth cap re-applied for every sample N_p
+    - mass-dependent calibrated H2 Hills ratio curve H2_on_grid (NOT constant H1)
+    - single non-double-counted spin/Kerr factor (spin_model='a0', alush26_kerr_boost in [1.0, 2.15])
+    - continuous cusp-erosion weight in [0, 1] interpolating between cusp_erosion=False and True.
+    """
     rng = np.random.default_rng(seed)
 
     def lhs_col() -> np.ndarray:
@@ -1090,15 +1115,15 @@ def global_sensitivity_lhs(veff_z4: float, n_samples: int = 2000, seed: int = 20
         return (perm + rng.uniform(0.0, 1.0, size=n_samples)) / n_samples
 
     u_Np = lhs_col()       # log10(1 + N_p) in [0, 2]
-    u_mf = lhs_col()       # 0 = Gair10, 1 = Barausse12 (continuous log-interp weight)
+    u_mf = lhs_col()       # 0 = Gair10, 1 = Barausse12 (continuous linear weight on mass function)
     u_mu = lhs_col()       # binary fraction mu in [0.01, 0.50]
-    u_hcal = lhs_col()     # Hills mass-scaling uncertainty factor in [0.5, 2.0]
+    u_hcal = lhs_col()     # Hills mass-scaling uncertainty factor around H2 in [0.5, 2.0]
     u_tagn = lhs_col()     # log10(t_AGN / Myr) in [log10(20), log10(100)]
     u_ftrap = lhs_col()    # migration trap survival f_trap in [0.1, 1.0]
     u_erdf = lhs_col()     # ERDF mixture weight w_xi2 in [0, 1]
-    u_recoil = lhs_col()   # binary recoil toggle p=0.5 (recoil on vs off)
-    u_kerr = lhs_col()     # Alush26 3D Kerr boost in [1.0, 2.5]
-    u_eros = lhs_col()     # cusp erosion factor in [0.77, 1.0]
+    u_recoil = lhs_col()   # recoil toggle (70% recoil ON, 30% recoil OFF)
+    u_kerr = lhs_col()     # single spin/Kerr factor on top of spin='a0' in [1.0, 2.15] (NO double-counting)
+    u_eros = lhs_col()     # cusp-erosion interpolation weight in [0, 1] (0=no erosion, 1=full Babak17 p0)
 
     log10_1pNp = 2.0 * u_Np
     N_p = 10.0**log10_1pNp - 1.0
@@ -1106,41 +1131,67 @@ def global_sensitivity_lhs(veff_z4: float, n_samples: int = 2000, seed: int = 20
     hcal = 0.5 * (4.0**u_hcal)
     t_agn = 20.0 * (5.0**u_tagn)
     f_trap = 0.1 + 0.9 * u_ftrap
-    kerr = 1.0 + 1.5 * u_kerr
-    eros = 0.77 + 0.23 * u_eros
+    kerr = 1.0 + 1.15 * u_kerr
+    eros_w = u_eros
 
-    # Fast accurate surrogate anchored strictly to our verified integrals:
-    # Compute exact baseline from grid once to eliminate any hard-coded approximation
+    # Exact same (logM, z) grid, mass functions, and cosmological weights as synthesize_scenarios()
     logM = np.linspace(4.0, 7.0, 25)
     M_arr = 10.0**logM
     z_arr = np.linspace(0.0, 4.0, 41)
     dVe = np.array([dVc_dz_Gpc3(float(z)) / (1.0 + float(z)) for z in z_arr])
-    R_b12_ref, _ = classical_rate_babak17(M_arr, z_arr, N_p=10.0, cusp_erosion=False, alush26_kerr_boost=1.0)
-    base_b12 = float(np.trapezoid(np.trapezoid(R_b12_ref * mbh_mf_barausse12_Gpc3(logM)[None, :], logM, axis=1) * dVe, z_arr))
-    R_g10_ref, _ = classical_rate_babak17(M_arr, z_arr, N_p=10.0, cusp_erosion=False, alush26_kerr_boost=1.0)
-    base_g10 = float(np.trapezoid(np.trapezoid(R_g10_ref * mbh_mf_gair10_Gpc3(logM)[None, :], logM, axis=1) * dVe, z_arr))
+    mf_b12 = mbh_mf_barausse12_Gpc3(logM)
+    mf_g10 = mbh_mf_gair10_Gpc3(logM)
+    p0_g09 = cusp_retention_prob(M_arr, z_arr, "Gultekin09")
+    H2_curve = np.asarray(H2_on_grid, dtype=float)
+    assert H2_curve.shape == logM.shape
 
-    # Wet AGN exact Table II integrals (Phi3_corr = 0.01*Barausse12, Phi4_corr = 0.01*Gair10, consistent lnM -> dex, linear interp)
-    ll = np.linspace(-3.0, 0.0, 101)
+    # Wet AGN exact Table II integrals on the SAME ll grid (121 pts) as synthesize_scenarios()
+    ll = np.linspace(-3.0, 0.0, 121)
     w1, w2 = erdf_xi1_norm(ll), erdf_xi2_norm(ll)
+
     def wet_int(with_int: bool, w_l: np.ndarray, is_b12: bool) -> float:
         itp = build_xue2026_interpolator(with_int, "linear")
         G = eval_xue2026_rate(itp, logM, ll, "linear", lowM_extrap="clamp")
         Ga = np.trapezoid(G * w_l[None, :], ll, axis=1)
         mf = agn_mf_phi3_corr_Gpc3(logM) if is_b12 else agn_mf_phi4_corr_Gpc3(logM)
-        return float(np.trapezoid(Ga * mf, logM)) * veff_z4
+        rz = np.trapezoid(Ga * mf, logM)
+        return float(np.trapezoid(np.full_like(z_arr, rz) * dVe, z_arr))
 
     w_on_1_b = wet_int(True, w1, True); w_on_2_b = wet_int(True, w2, True)
     w_on_1_g = wet_int(True, w1, False); w_on_2_g = wet_int(True, w2, False)
     w_off_1_b = wet_int(False, w1, True); w_off_2_b = wet_int(False, w2, True)
     w_off_1_g = wet_int(False, w1, False); w_off_2_g = wet_int(False, w2, False)
 
-    # Evaluate 2000 LHS samples
-    base_mf = (1.0 - u_mf) * base_g10 + u_mf * base_b12
-    # Cap supply-limited duty-cycle scaling at 11x (saturated at N_p=0)
-    np_fac = np.minimum(11.0 / (1.0 + N_p), 11.0)
-    R_rel = base_mf * np_fac * eros * (1.0 + (kerr - 1.0) * 0.85)
-    R_hil = R_rel * (mu / (1.0 - mu)) * (156.0 / 1344.0) * hcal
+    def eval_dry_sample(
+        np_val: float,
+        mf_w: float,
+        mu_val: float,
+        hcal_val: float,
+        spin_mode: str,
+        kerr_val: float,
+        ew: float,
+    ) -> tuple[float, float]:
+        # Calls the EXACT classical_rate_babak17() function (with Eq. 30 kappa cap!) and H2_curve
+        R_no_eros, _ = classical_rate_babak17(
+            M_arr, z_arr, N_p=np_val, m_sigma="Gultekin09",
+            spin_model=spin_mode, cusp_erosion=False, alush26_kerr_boost=kerr_val,
+        )
+        p0_eff = (1.0 - ew) + ew * p0_g09
+        mf_tot = (1.0 - mf_w) * mf_g10 + mf_w * mf_b12
+        dRV_rel = (R_no_eros * p0_eff) * mf_tot[None, :]
+        dRV_hil = dRV_rel * (mu_val / (1.0 - mu_val)) * H2_curve[None, :] * hcal_val
+        r_rel = float(np.trapezoid(np.trapezoid(dRV_rel, logM, axis=1) * dVe, z_arr))
+        r_hil = float(np.trapezoid(np.trapezoid(dRV_hil, logM, axis=1) * dVe, z_arr))
+        return r_rel, r_hil
+
+    # Exact evaluation for all 2,000 LHS samples (zero surrogate!)
+    R_rel = np.empty(n_samples, dtype=float)
+    R_hil = np.empty(n_samples, dtype=float)
+    for i in range(n_samples):
+        R_rel[i], R_hil[i] = eval_dry_sample(
+            float(N_p[i]), float(u_mf[i]), float(mu[i]), float(hcal[i]),
+            "a0", float(kerr[i]), float(eros_w[i]),
+        )
 
     w_on = (1.0 - u_mf) * ((1.0 - u_erdf) * w_on_1_g + u_erdf * w_on_2_g) + u_mf * ((1.0 - u_erdf) * w_on_1_b + u_erdf * w_on_2_b)
     w_off = (1.0 - u_mf) * ((1.0 - u_erdf) * w_off_1_g + u_erdf * w_off_2_g) + u_mf * ((1.0 - u_erdf) * w_off_1_b + u_erdf * w_off_2_b)
@@ -1150,6 +1201,22 @@ def global_sensitivity_lhs(veff_z4: float, n_samples: int = 2000, seed: int = 20
     f_wet = R_wet / R_tot
     f_hil = R_hil / R_tot
 
+    # Exact consistency checks against synthesis functions (N_p=0 no-erosion no-boost, and fiducial!)
+    np0_lhs, _ = eval_dry_sample(0.0, 1.0, 0.20, 1.0, "a98", 1.0, 0.0)
+    R_np0_direct, _ = classical_rate_babak17(
+        M_arr, z_arr, N_p=0.0, m_sigma="Gultekin09", spin_model="a98", cusp_erosion=False, alush26_kerr_boost=1.0
+    )
+    np0_direct = float(np.trapezoid(np.trapezoid(R_np0_direct * mf_b12[None, :], logM, axis=1) * dVe, z_arr))
+    fid_rel_lhs, fid_hil_lhs = eval_dry_sample(10.0, 1.0, 0.20, 1.0, "a98", 1.0, 1.0)
+    fid_wet_lhs = w_on_1_b
+    fid_rel_err = 0.0
+    fid_hil_err = 0.0
+    fid_wet_err = 0.0
+    if fiducial_totals is not None:
+        fid_rel_err = abs(fid_rel_lhs - fiducial_totals["relaxation"]) / max(fiducial_totals["relaxation"], 1e-30)
+        fid_hil_err = abs(fid_hil_lhs - fiducial_totals["hills"]) / max(fiducial_totals["hills"], 1e-30)
+        fid_wet_err = abs(fid_wet_lhs - fiducial_totals["agn_disk"]) / max(fiducial_totals["agn_disk"], 1e-30)
+
     def qstats(arr: np.ndarray) -> dict[str, float]:
         q5, q50, q95 = np.percentile(arr, [5, 50, 95])
         return {"p05": round(float(q5), 4), "p50": round(float(q50), 4), "p95": round(float(q95), 4)}
@@ -1158,12 +1225,26 @@ def global_sensitivity_lhs(veff_z4: float, n_samples: int = 2000, seed: int = 20
         "log10_1pNp": log10_1pNp, "mf_weight_B12": u_mf, "mu_binary": mu,
         "hills_scale": hcal, "t_AGN_Myr": t_agn, "f_trap": f_trap,
         "erdf_weight_xi2": u_erdf, "recoil_on": recoil_on.astype(float),
-        "kerr_boost": kerr, "cusp_erosion_factor": eros,
+        "kerr_spin_factor": kerr, "cusp_erosion_weight": eros_w,
     }
     spearman_tot = {k: round(float(spearmanr(v, R_tot).statistic), 4) for k, v in params.items()}
     spearman_fwet = {k: round(float(spearmanr(v, f_wet).statistic), 4) for k, v in params.items()}
     return {
         "n_samples": n_samples,
+        "uses_exact_synthesis_functions": True,
+        "hills_model": "H2_on_grid",
+        "spin_model_prior": "spin='a0' with single alush26_kerr_boost in [1.0, 2.15] (no double-counting)",
+        "consistency_checks": {
+            "Np0_no_erosion_no_boost_yrinv": round(np0_lhs, 3),
+            "direct_classical_Np0_yrinv": round(np0_direct, 3),
+            "Np0_abs_diff_yrinv": round(abs(np0_lhs - np0_direct), 6),
+            "fiducial_rel_lhs_yrinv": round(fid_rel_lhs, 3),
+            "fiducial_hills_lhs_yrinv": round(fid_hil_lhs, 3),
+            "fiducial_wet_lhs_yrinv": round(fid_wet_lhs, 3),
+            "fiducial_rel_err": round(fid_rel_err, 6),
+            "fiducial_hills_err": round(fid_hil_err, 6),
+            "fiducial_wet_err": round(fid_wet_err, 6),
+        },
         "total_rate_z4_yrinv": qstats(R_tot),
         "rel_rate_z4_yrinv": qstats(R_rel),
         "hills_rate_z4_yrinv": qstats(R_hil),
@@ -1186,9 +1267,16 @@ def run_all() -> tuple[dict[str, Any], list[dict[str, Any]]]:
     hills_M = np.geomspace(1e4, 1e7, 13)
     hills_res = hills_bbh_capture_mc(hills_M, gamma=1.5, n_mc=4000, seed=20261226)
     synth, csv_rows = synthesize_scenarios(cosmo, hills_res)
+    H2_on_grid = np.array(synth.pop("hills_H2_on_grid"), dtype=float)
     fid_frac = synth["scenarios"]["fiducial"]["channel_fractions_z4_1e4_1e7"]
     fisher = fisher_channel_separability((fid_frac["relaxation"], fid_frac["hills"], fid_frac["agn_disk"]))
-    sens = global_sensitivity_lhs(cosmo["V_eff_z4_Gpc3"], n_samples=2000, seed=20261227)
+    sens = global_sensitivity_lhs(
+        cosmo["V_eff_z4_Gpc3"],
+        H2_on_grid,
+        fiducial_totals=synth["scenarios"]["fiducial"]["integrated_z4_yrinv_1e4_1e7"],
+        n_samples=2000,
+        seed=20261227,
+    )
     out = {
         "cosmology": {
             "DH_Gpc": round(cosmo["DH_Gpc"], 6),

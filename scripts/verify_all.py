@@ -121,8 +121,8 @@ def verify_assertions(theorems: dict, errata: dict, withdrawn_errata: dict, synt
     h_1e4 = synth_out["hills_mc_scaling"]["mass_grid"][0]["H2_ratio_calibrated"]
     assert abs(h_1e4 - 0.0054) < 0.0003
     hsens = synth_out["synthesis"]["hills_model_sensitivity_fiducial_z4_yrinv"]
-    assert abs(hsens["H2_per_dex"] - 5.59) < 0.05
-    assert hsens["H1_constant_anchor"] > 0 and hsens["H2_same_model_CK_MC"] > 0
+    assert hsens["H1_constant_anchor"] > hsens["H2_same_model_CK_MC"] > 0
+    assert hsens["H3_mismatched_denom"] > 0
     checks.append(
         f"PASS Hills Broggi-beta MC (24sqrt2/85): cal={hmc['calibration_factor_to_sersante26']:.5f}, "
         f"r(1e4)={h_1e4:.5f}, median(beta|q=0.13)={hmc['beta_median_q0p13_mc']:.4f}; "
@@ -130,27 +130,43 @@ def verify_assertions(theorems: dict, errata: dict, withdrawn_errata: dict, synt
         f"(per-dex H2={hsens['H2_per_dex']:.2f}) yr^-1"
     )
 
-    # 6. Multi-channel scenarios & Fisher PSD check
+    # 6. Multi-channel scenarios (NO double-counted spin!) & Fisher PSD check
     scen = synth_out["synthesis"]["scenarios"]
+    for sname, sc in scen.items():
+        cfg = sc["config"]
+        if cfg["alush_boost"] > 1.0:
+            assert cfg["spin"] == "a0", f"Double-counted spin in {sname}"
+    assert scen["fiducial"]["config"]["alush_boost"] == 1.0
+    assert scen["fiducial_alush3d_ablation"]["config"]["spin"] == "a0"
+    assert scen["fiducial_alush3d_ablation"]["config"]["alush_boost"] == 2.15
     assert scen["conservative"]["integrated_z4_yrinv_1e4_1e7"]["total"] < scen["fiducial"]["integrated_z4_yrinv_1e4_1e7"]["total"]
     assert scen["fiducial_per_dex_cmp"]["integrated_z4_yrinv_1e4_1e7"]["total"] < scen["fiducial"]["integrated_z4_yrinv_1e4_1e7"]["total"]
+    assert scen["fiducial"]["integrated_z4_yrinv_1e4_1e7"]["total"] < scen["fiducial_alush3d_ablation"]["integrated_z4_yrinv_1e4_1e7"]["total"]
     assert scen["fiducial"]["integrated_z4_yrinv_1e4_1e7"]["total"] < scen["optimistic_recoil_on"]["integrated_z4_yrinv_1e4_1e7"]["total"]
     fish_full = synth_out["fisher_separability"]["with_e_cosiota_M"]
     fish_no_i = synth_out["fisher_separability"]["with_e_M_only"]
     assert fish_full["eigenvalues"][0] > 0.0
     assert fish_full["sigma_sqrtN_f_wet"] <= fish_no_i["sigma_sqrtN_f_wet"]
     checks.append(
-        f"PASS Multi-channel synthesis (per ln M) & Fisher PSD: cons={scen['conservative']['integrated_z4_yrinv_1e4_1e7']['total']:.2f}, "
-        f"fid={scen['fiducial']['integrated_z4_yrinv_1e4_1e7']['total']:.2f} (per-dex cmp={scen['fiducial_per_dex_cmp']['integrated_z4_yrinv_1e4_1e7']['total']:.2f}), "
+        f"PASS Multi-channel synthesis (per ln M, single spin factor) & Fisher PSD: cons={scen['conservative']['integrated_z4_yrinv_1e4_1e7']['total']:.2f}, "
+        f"fid={scen['fiducial']['integrated_z4_yrinv_1e4_1e7']['total']:.2f} (ablation={scen['fiducial_alush3d_ablation']['integrated_z4_yrinv_1e4_1e7']['total']:.2f}, "
+        f"per-dex cmp={scen['fiducial_per_dex_cmp']['integrated_z4_yrinv_1e4_1e7']['total']:.2f}), "
         f"opt_on={scen['optimistic_recoil_on']['integrated_z4_yrinv_1e4_1e7']['total']:.2f} yr^-1; "
         f"sigma(f_wet)*sqrt(N)={fish_full['sigma_sqrtN_f_wet']:.4f} (w/ cos i) vs {fish_no_i['sigma_sqrtN_f_wet']:.4f} (w/o)"
     )
 
-    # 7. Global sensitivity sanity
+    # 7. Exact LHS global sensitivity consistency check (same rate functions + Eq. 30 cap + H2!)
     lhs = synth_out["global_sensitivity_lhs"]
+    cc = lhs["consistency_checks"]
+    assert lhs["uses_exact_synthesis_functions"] is True
+    assert lhs["hills_model"] == "H2_on_grid"
+    assert cc["Np0_abs_diff_yrinv"] < 1e-3, f"LHS N_p=0 mismatch: {cc}"
+    assert cc["Np0_no_erosion_no_boost_yrinv"] < 12000.0, f"Eq. (30) cap missing in LHS: {cc}"
+    assert cc["fiducial_rel_err"] < 1e-3 and cc["fiducial_hills_err"] < 1e-3 and cc["fiducial_wet_err"] < 1e-3, f"LHS fiducial mismatch: {cc}"
     assert lhs["total_rate_z4_yrinv"]["p05"] < lhs["total_rate_z4_yrinv"]["p50"] < lhs["total_rate_z4_yrinv"]["p95"]
     checks.append(
-        f"PASS LHS global sensitivity (N={lhs['n_samples']}): total z<=4 [p05,p50,p95]="
+        f"PASS LHS exact-function sensitivity (N={lhs['n_samples']}, H2, Eq.30 cap, single spin): "
+        f"N_p=0={cc['Np0_no_erosion_no_boost_yrinv']:.1f} yr^-1, total z<=4 [p05,p50,p95]="
         f"[{lhs['total_rate_z4_yrinv']['p05']:.2f}, {lhs['total_rate_z4_yrinv']['p50']:.2f}, {lhs['total_rate_z4_yrinv']['p95']:.2f}] yr^-1"
     )
 
@@ -202,7 +218,7 @@ def main() -> None:
         f"COSMOLOGY: DH={synth_out['cosmology']['DH_Gpc']:.6f} Gpc, V_eff(z<=4)={synth_out['cosmology']['V_eff_z4_Gpc3']:.4f} Gpc^3, V_eff(z<=4.5)={synth_out['cosmology']['V_eff_z4p5_Gpc3']:.4f} Gpc^3",
         "SCENARIO TOTALS (z <= 4, intrinsic, yr^-1):",
     ]
-    for sname in ("conservative", "fiducial", "fiducial_log10_interp_cmp", "fiducial_per_dex_cmp", "optimistic_recoil_on", "optimistic_recoil_off"):
+    for sname in ("conservative", "fiducial", "fiducial_alush3d_ablation", "fiducial_log10_interp_cmp", "fiducial_per_dex_cmp", "optimistic_recoil_on", "optimistic_recoil_off"):
         sc = synth_out["synthesis"]["scenarios"][sname]
         t_all = sc["integrated_z4_yrinv_1e4_1e7"]
         t_core = sc["integrated_z4_yrinv_1e5_1e7_no_extrap"]

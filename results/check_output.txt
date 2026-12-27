@@ -12,19 +12,20 @@ PASS T9-T11 Cusp-regrowth exponent, Hills scales, & 2-simplex Fisher identity
 PASS Errata ledger: 14 active (E1-E4, E6-E15) + E5 withdrawn in rev 1 verified verbatim
 PASS Xue26 Table II reconciliation: linear xi2=[0.0147, 0.1980] vs log10=[0.0090, 0.0931] Gpc^-3 yr^-1 (Jensen confirmed)
 PASS Babak17 M1-M12 scaling check: median calc/lit dlog10M=0.496, dlnM=1.141 (E15 ln(10) factor confirmed)
-PASS Hills Broggi-beta MC (24sqrt2/85): cal=0.00570, r(1e4)=0.00542, median(beta|q=0.13)=1.2661; fiducial per-lnM H1=84.49, H2=12.88, H3=10.20 (per-dex H2=5.59) yr^-1
-PASS Multi-channel synthesis (per ln M) & Fisher PSD: cons=9.78, fid=3101.65 (per-dex cmp=1347.03), opt_on=20729.93 yr^-1; sigma(f_wet)*sqrt(N)=0.2327 (w/ cos i) vs 0.2436 (w/o)
-PASS LHS global sensitivity (N=2000): total z<=4 [p05,p50,p95]=[244.95, 2185.75, 15177.63] yr^-1
+PASS Hills Broggi-beta MC (24sqrt2/85): cal=0.00570, r(1e4)=0.00542, median(beta|q=0.13)=1.2661; fiducial per-lnM H1=49.03, H2=6.63, H3=5.01 (per-dex H2=2.88) yr^-1
+PASS Multi-channel synthesis (per ln M, single spin factor) & Fisher PSD: cons=9.78, fid=1873.10 (ablation=2954.44, per-dex cmp=813.48), opt_on=11277.20 yr^-1; sigma(f_wet)*sqrt(N)=0.2931 (w/ cos i) vs 0.3035 (w/o)
+PASS LHS exact-function sensitivity (N=2000, H2, Eq.30 cap, single spin): N_p=0=9164.3 yr^-1, total z<=4 [p05,p50,p95]=[223.44, 1738.64, 8023.16] yr^-1
 ----------------------------------------------------------------
 COSMOLOGY: DH=4.453245 Gpc, V_eff(z<=4)=547.3017 Gpc^3, V_eff(z<=4.5)=591.4286 Gpc^3
 SCENARIO TOTALS (z <= 4, intrinsic, yr^-1):
   conservative               | z=0[1e4-1e7]:  0.0197 (rel=0.0143, H=0.0001, AGN=0.0053) Gpc^-3yr^-1 | z<=4[1e4-1e7]:     9.78 (rel=6.84, H=0.04, AGN=2.90) yr^-1 | z<=4[1e5-1e7]:     6.40 yr^-1
-  fiducial                   | z=0[1e4-1e7]:  6.0324 (rel=5.6818, H=0.0271, AGN=0.3234) Gpc^-3yr^-1 | z<=4[1e4-1e7]:  3101.65 (rel=2911.80, H=12.88, AGN=176.97) yr^-1 | z<=4[1e5-1e7]:  1127.15 yr^-1
-  fiducial_log10_interp_cmp  | z=0[1e4-1e7]:  5.9816 (rel=5.6818, H=0.0271, AGN=0.2727) Gpc^-3yr^-1 | z<=4[1e4-1e7]:  3073.89 (rel=2911.80, H=12.88, AGN=149.21) yr^-1 | z<=4[1e5-1e7]:  1112.89 yr^-1
-  fiducial_per_dex_cmp       | z=0[1e4-1e7]:  2.6198 (rel=2.4676, H=0.0118, AGN=0.1404) Gpc^-3yr^-1 | z<=4[1e4-1e7]:  1347.03 (rel=1264.58, H=5.59, AGN=76.86) yr^-1 | z<=4[1e5-1e7]:   489.52 yr^-1
-  optimistic_recoil_on       | z=0[1e4-1e7]: 37.8784 (rel=33.4250, H=1.1308, AGN=3.3226) Gpc^-3yr^-1 | z<=4[1e4-1e7]: 20729.93 (rel=18292.67, H=618.86, AGN=1818.39) yr^-1 | z<=4[1e5-1e7]: 15108.57 yr^-1
-  optimistic_recoil_off      | z=0[1e4-1e7]:  9.6224 (rel=5.6818, H=0.0271, AGN=3.9134) Gpc^-3yr^-1 | z<=4[1e4-1e7]:  5066.40 (rel=2911.80, H=12.88, AGN=2141.72) yr^-1 | z<=4[1e5-1e7]:  2234.37 yr^-1
+  fiducial                   | z=0[1e4-1e7]:  3.5978 (rel=3.2606, H=0.0138, AGN=0.3234) Gpc^-3yr^-1 | z<=4[1e4-1e7]:  1873.10 (rel=1689.50, H=6.63, AGN=176.97) yr^-1 | z<=4[1e5-1e7]:   564.62 yr^-1
+  fiducial_alush3d_ablation  | z=0[1e4-1e7]:  5.7450 (rel=5.3959, H=0.0258, AGN=0.3234) Gpc^-3yr^-1 | z<=4[1e4-1e7]:  2954.44 (rel=2765.25, H=12.23, AGN=176.97) yr^-1 | z<=4[1e5-1e7]:  1072.94 yr^-1
+  fiducial_log10_interp_cmp  | z=0[1e4-1e7]:  3.5471 (rel=3.2606, H=0.0138, AGN=0.2727) Gpc^-3yr^-1 | z<=4[1e4-1e7]:  1845.34 (rel=1689.50, H=6.63, AGN=149.21) yr^-1 | z<=4[1e5-1e7]:   550.35 yr^-1
+  fiducial_per_dex_cmp       | z=0[1e4-1e7]:  1.5625 (rel=1.4161, H=0.0060, AGN=0.1404) Gpc^-3yr^-1 | z<=4[1e4-1e7]:   813.48 (rel=733.74, H=2.88, AGN=76.86) yr^-1 | z<=4[1e5-1e7]:   245.21 yr^-1
+  optimistic_recoil_on       | z=0[1e4-1e7]: 20.6060 (rel=16.7452, H=0.5382, AGN=3.3226) Gpc^-3yr^-1 | z<=4[1e4-1e7]: 11277.20 (rel=9164.27, H=294.53, AGN=1818.39) yr^-1 | z<=4[1e5-1e7]:  7503.22 yr^-1
+  optimistic_recoil_off      | z=0[1e4-1e7]:  7.1878 (rel=3.2606, H=0.0138, AGN=3.9134) Gpc^-3yr^-1 | z<=4[1e4-1e7]:  3837.85 (rel=1689.50, H=6.63, AGN=2141.72) yr^-1 | z<=4[1e5-1e7]:  1671.84 yr^-1
 ----------------------------------------------------------------
-SUMMARY_JSON_SHA256=de939e5e24ff07c799a83914ba11f43f463bff4eea9ecee0fc6d9a90ebf8d46f
-RATE_GRID_CSV_SHA256=51d54dcee4a254bf493548fa6931a2ae5dccde195877c579578a098764777d18
+SUMMARY_JSON_SHA256=82242de1d20318334e7df8925cb84512076e49f5516f735f4a7e588428220304
+RATE_GRID_CSV_SHA256=97da118f7c67e63669e5622b600280c6da29aa3ff92d932558be883c087d946e
 ALL_CHECKS=PASS

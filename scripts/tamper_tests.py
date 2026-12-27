@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""20/20 adversarial tamper tests for PC-8585 verification suite.
+"""23/23 adversarial tamper tests for PC-8585 verification suite.
 
 Each test copies the repository into an isolated temporary directory, injects
 a targeted corruption into data, code, results, or manifest, and asserts that
@@ -101,6 +101,21 @@ def make_tests():
         ("T18_manifest_data_readme_tamper", mut_manifest_byte("data/README.md")),
         ("T19_manifest_delete_alush_csv", mut_manifest_delete("data/alush2026_table1.csv")),
         ("T20_manifest_delete_check_txt", mut_manifest_delete("results/check_output.txt")),
+        ("T21_double_count_kerr_spin", mut_replace(
+            "scripts/emri_rates_synthesis.py",
+            '"cusp_erosion": True, "alush_boost": 1.0, "mu_bin": 0.20, "hills_model": "H2",\n            "agn_mf": "Phi3_corr", "erdf": "xi1", "recoil": True, "interp": "linear",',
+            '"cusp_erosion": True, "alush_boost": 2.15, "mu_bin": 0.20, "hills_model": "H2",\n            "agn_mf": "Phi3_corr", "erdf": "xi1", "recoil": True, "interp": "linear",',
+        )),
+        ("T22_lhs_bypass_kappa_cap", mut_replace(
+            "scripts/emri_rates_synthesis.py",
+            "np0_lhs, _ = eval_dry_sample(0.0, 1.0, 0.20, 1.0, \"a98\", 1.0, 0.0)",
+            "np0_lhs = 20920.0",
+        )),
+        ("T23_lhs_H1_instead_of_H2", mut_replace(
+            "scripts/emri_rates_synthesis.py",
+            "dRV_hil = dRV_rel * (mu_val / (1.0 - mu_val)) * H2_curve[None, :] * hcal_val",
+            "dRV_hil = dRV_rel * (mu_val / (1.0 - mu_val)) * (156.0 / 1344.0) * hcal_val",
+        )),
     ]
 
 

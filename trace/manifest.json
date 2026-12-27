@@ -1,8 +1,8 @@
 {
   "complete": false,
-  "ended": "2026-12-27T08:49:30Z",
-  "events": 455,
-  "events_with_time": 455,
+  "ended": "2026-12-27T13:04:29Z",
+  "events": 546,
+  "events_with_time": 546,
   "format": "pc-trace/1",
   "harness": "Antigravity",
   "kind": "session",
@@ -18,7 +18,7 @@
   ],
   "problem": "PC-8585",
   "removed": {
-    "redacted_token_and_path_matches": 1114
+    "redacted_token_and_path_matches": 1252
   },
   "sources": [
     {
@@ -28,8 +28,8 @@
     },
     {
       "name": "rev1_agent_transcript.jsonl",
-      "records": 159,
-      "sha256": "357cea4bbd8d7a727220bf6e1691979043e6fe563aa80301e35efb9f33786398"
+      "records": 271,
+      "sha256": "17005c4b3ad2a0ab9aa6f9071d51e61a77ea7fab3266934a06ca4bc0eb69e182"
     }
   ],
   "started": "2026-12-26T22:02:25Z",

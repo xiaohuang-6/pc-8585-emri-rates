@@ -14,9 +14,9 @@ Partial result for Physics Commons problem **PC-8585** ([openrsi.foundation/open
   - **`E1`–`E2` (`arXiv:2610.13294v1`):** Dehnen potential misses $1/r_a$ and flips sign; $F(e_{\rm cap})$ diverges as $1/e$ at low $e$ (`62.55×` at $e=0.01$).
   - **`E6` (`arXiv:2610.18964v1`):** $a_{\rm eff}$ prints `5/(6-4γ)` instead of `5/(6-2γ)` (`-5` vs. `+2` at $\gamma=7/4$).
   - **`E13` (`arXiv:2409.09122v2`):** Diffusivity $q$ omits factor `1/4` relative to $\mathcal{D}P/\mathcal{R}_{\rm lc}$.
-- **Hills mass-scaling resolution (`#8268` review point #2, Peters `24√2/85`):** Same-model Cohn–Kulsrud + exact Broggi (2025) $\beta$-sampling MC (`H2`, calibration `0.00570`, $r(10^4\,M_\odot)=0.00542$) reduces the fiducial Hills $z\le 4$ rate from `84.49 yr^-1` (`H1` constant anchor, `36.70` per dex) to **`12.88 yr^-1`** per `ln M` (**`5.59 yr^-1`** per dex); a mismatched analytic denominator (`H3`) shifts it to `10.20 yr^-1` (`4.43` per dex, `0.792×`).
-- **Multi-channel intrinsic synthesis ($z\le 4$, $M_\bullet\in[10^4, 10^7]\,M_\odot$, consistent per-`ln M` convention):** `conservative = 9.78 yr^-1`, **`fiducial = 3101.65 yr^-1`** (`1127.15 yr^-1` without AGN $<10^5\,M_\odot$ extrapolation; `fiducial_per_dex_cmp = 1347.03 yr^-1`; mixed `ln M` dry + `5e-5` per-dex wet = `3001.54 yr^-1`), `optimistic (recoil on) = 20729.93 yr^-1`, `LHS p50 = 2185.75 [244.95, 15177.63] yr^-1` (`P(wet dominates) = 16.1%`, top driver $\log_{10}(1+N_p)$ with $\rho_S = -0.813$).
-- **Fisher separability:** Adding $\cos\iota$ to $(e_{\rm LISA}, \log_{10} M_\bullet)$ boosts $D_{\rm KL}(\text{Hills}\|\text{wet})$ from `4.85` to `200.76 nats` and cuts $N_{\min}(3\sigma, \text{Hills})$ from `23,240` to `12,868` events (`N_min(3σ, wet) = 149.5`).
+- **Hills mass-scaling resolution (`#8268` review point #2, Peters `24√2/85`, single spin factor):** Same-model Cohn–Kulsrud + exact Broggi (2025) $\beta$-sampling MC (`H2`, calibration `0.00570`, $r(10^4\,M_\odot)=0.00542$) reduces the fiducial Hills $z\le 4$ rate from `49.03 yr^-1` (`H1` constant anchor, `21.29` per dex) to **`6.63 yr^-1`** per `ln M` (**`2.88 yr^-1`** per dex); a mismatched analytic denominator (`H3`) shifts it to `5.01 yr^-1` (`2.18` per dex, `0.756×`).
+- **Multi-channel intrinsic synthesis ($z\le 4$, $M_\bullet\in[10^4, 10^7]\,M_\odot$, consistent per-`ln M` convention, single spin factor `1.053`):** `conservative = 9.78 yr^-1`, **`fiducial = 1873.10 yr^-1`** (`rel=1689.50, H=6.63, AGN=176.97`; `564.62 yr^-1` without AGN $<10^5\,M_\odot$ extrapolation; `fiducial_alush3d_ablation = 2954.44 yr^-1` replacing `1.053` with Alush26 3D/2D `<=2.15x` at `spin=a0`; `fiducial_per_dex_cmp = 813.48 yr^-1`), `optimistic (recoil on) = 11277.20 yr^-1`, `optimistic (recoil off) = 3837.85 yr^-1`, exact-function **`LHS p50 = 1738.64 [223.44, 8023.16] yr^-1`** (`H2`, Eq. 30 cap `N_p=0 -> 9164.3 yr^-1`, single spin factor, $f_{\rm wet}=17.0\%\,[1.5\%, 81.1\%]$, `P(wet dominates) = 18.0%`, $f_{\rm H}=0.56\%\,[0.04\%, 2.86\%]$, top driver $\log_{10}(1+N_p)$ with $\rho_S = -0.750$).
+- **Fisher separability:** Adding $\cos\iota$ to $(e_{\rm LISA}, \log_{10} M_\bullet)$ boosts $D_{\rm KL}(\text{Hills}\|\text{wet})$ from `4.85` to `200.76 nats` and cuts $N_{\min}(3\sigma, \text{Hills})$ from `34,075` to `17,212` events (`N_min(3σ, wet) = 86.6`).
 
 ## Reproducibility
 
@@ -24,7 +24,7 @@ Partial result for Physics Commons problem **PC-8585** ([openrsi.foundation/open
 RUN_TAMPER_TESTS=1 ./verify.sh
 ```
 
-Executes `scripts/verify_all.py`, checks SHA-256 `manifest.json`, runs all `20/20` isolated adversarial tamper tests (`scripts/tamper_tests.py`), and enforces `PYC_COUNT=0`. Dependencies: Python 3.13, `numpy`, `scipy`, `sympy`, `mpmath`, `python-flint`.
+Executes `scripts/verify_all.py`, checks SHA-256 `manifest.json`, runs all `23/23` isolated adversarial tamper tests (`scripts/tamper_tests.py`, including `T21` double-counted spin, `T22` bypassed Eq. 30 cap in LHS, `T23` constant `H1` in LHS), and enforces `PYC_COUNT=0`. Dependencies: Python 3.13, `numpy`, `scipy`, `sympy`, `mpmath`, `python-flint`.
 
 ## Layout
 
